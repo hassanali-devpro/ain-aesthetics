@@ -1,6 +1,8 @@
 "use client"
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -17,13 +19,12 @@ import { Loader2, Calendar, Phone, User as UserIcon, Sparkles, MessageCircle } f
 
 export function AppointmentBooking({ 
   doctors, 
-  treatments, 
-  onSave 
+  treatments 
 }: { 
   doctors: Doctor[], 
-  treatments: Treatment[],
-  onSave: (app: Appointment) => void 
+  treatments: Treatment[]
 }) {
+  const db = useFirestore();
   const [form, setForm] = useState({
     patientName: '',
     phone: '',
@@ -78,8 +79,9 @@ export function AppointmentBooking({
       return;
     }
 
+    const appId = `APP-${Math.floor(Math.random() * 90000) + 10000}`;
     const appointment: Appointment = {
-      id: `APP-${Math.floor(Math.random() * 90000) + 10000}`,
+      id: appId,
       patientName: form.patientName,
       phone: form.phone,
       age: parseInt(form.age),
@@ -96,7 +98,8 @@ export function AppointmentBooking({
       createdAt: new Date().toISOString(),
     };
 
-    onSave(appointment);
+    // Save to Firestore
+    addDocumentNonBlocking(collection(db, 'appointments'), appointment);
     
     // WhatsApp Integration
     const message = `Dear ${appointment.patientName}, your appointment is confirmed on ${form.date} at ${form.time} with Dr. ${appointment.doctorName} for ${appointment.treatmentName}.`;

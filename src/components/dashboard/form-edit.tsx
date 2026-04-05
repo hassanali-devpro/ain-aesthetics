@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from 'react';
+import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -8,50 +10,47 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Doctor, Treatment } from '@/lib/types';
-import { Plus, Trash2, Edit2, Stethoscope, Scissors } from 'lucide-react';
+import { Plus, Trash2, Stethoscope, Scissors } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 export function FormEdit({ 
   doctors, 
-  treatments, 
-  onUpdateDoctors, 
-  onUpdateTreatments 
+  treatments 
 }: { 
   doctors: Doctor[], 
-  treatments: Treatment[],
-  onUpdateDoctors: (doctors: Doctor[]) => void,
-  onUpdateTreatments: (treatments: Treatment[]) => void
+  treatments: Treatment[]
 }) {
+  const db = useFirestore();
   const [newDoctor, setNewDoctor] = useState('');
   const [newTreatment, setNewTreatment] = useState({ name: '', cost: '' });
 
   const addDoctor = () => {
     if (!newDoctor.trim()) return;
-    const doctorsList = [...doctors, { id: Math.random().toString(36).substr(2, 9), name: newDoctor }];
-    onUpdateDoctors(doctorsList);
+    const id = Math.random().toString(36).substr(2, 9);
+    addDocumentNonBlocking(collection(db, 'doctors'), { id, name: newDoctor });
     setNewDoctor('');
     toast({ title: "Doctor added" });
   };
 
   const deleteDoctor = (id: string) => {
-    onUpdateDoctors(doctors.filter(d => d.id !== id));
+    deleteDocumentNonBlocking(doc(db, 'doctors', id));
     toast({ title: "Doctor deleted" });
   };
 
   const addTreatment = () => {
     if (!newTreatment.name.trim() || !newTreatment.cost) return;
-    const treatmentsList = [...treatments, { 
-      id: Math.random().toString(36).substr(2, 9), 
+    const id = Math.random().toString(36).substr(2, 9);
+    addDocumentNonBlocking(collection(db, 'treatments'), { 
+      id, 
       name: newTreatment.name, 
       cost: parseFloat(newTreatment.cost) 
-    }];
-    onUpdateTreatments(treatmentsList);
+    });
     setNewTreatment({ name: '', cost: '' });
     toast({ title: "Treatment added" });
   };
 
   const deleteTreatment = (id: string) => {
-    onUpdateTreatments(treatments.filter(t => t.id !== id));
+    deleteDocumentNonBlocking(doc(db, 'treatments', id));
     toast({ title: "Treatment deleted" });
   };
 

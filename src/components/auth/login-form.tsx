@@ -7,14 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Role } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('admin');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
@@ -23,24 +20,22 @@ export function LoginForm() {
     e.preventDefault();
     setIsLoggingIn(true);
     
-    // Simulate network latency
-    setTimeout(() => {
-      if (email && password) {
-        login(email, role);
-        toast({
-          title: "Logged in successfully",
-          description: `Welcome back, ${email}!`,
-        });
-        router.push('/dashboard');
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Please enter your credentials.",
-        });
-      }
+    try {
+      await login(email, password);
+      toast({
+        title: "Logged in successfully",
+        description: `Welcome back!`,
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Failed",
+        description: error.message || "Invalid credentials. Please try again.",
+      });
+    } finally {
       setIsLoggingIn(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -76,25 +71,16 @@ export function LoginForm() {
               required 
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="role">Account Type</Label>
-            <Select value={role} onValueChange={(val) => setRole(val as Role)}>
-              <SelectTrigger className="rounded-xl">
-                <SelectValue placeholder="Select role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="admin">Clinic Admin</SelectItem>
-                <SelectItem value="superadmin">Super Admin (Financial Access)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
           <Button 
             type="submit" 
             className="w-full rounded-xl mt-4 font-semibold h-11"
             disabled={isLoggingIn}
           >
-            {isLoggingIn ? "Logging in..." : "Access Dashboard"}
+            {isLoggingIn ? "Authenticating..." : "Access Dashboard"}
           </Button>
+          <p className="text-xs text-center text-muted-foreground mt-2">
+            Role will be determined automatically based on your account.
+          </p>
         </form>
       </CardContent>
     </Card>

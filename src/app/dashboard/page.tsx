@@ -3,52 +3,69 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
+import { 
+  useCollection, 
+  useFirestore, 
+  useMemoFirebase,
+  deleteDocumentNonBlocking,
+  updateDocumentNonBlocking
+} from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
+import { 
+  SidebarProvider, 
+  Sidebar, 
+  SidebarContent, 
+  SidebarHeader, 
+  SidebarFooter, 
+  SidebarMenu, 
+  SidebarMenuItem, 
+  SidebarMenuButton, 
+  SidebarInset, 
+  SidebarTrigger 
+} from '@/components/ui/sidebar';
 import { AppointmentBooking } from '@/components/dashboard/appointment-booking';
 import { AppointmentList } from '@/components/dashboard/appointment-list';
 import { FormEdit } from '@/components/dashboard/form-edit';
 import { FinanceView } from '@/components/dashboard/finance-view';
-import { Doctor, Treatment, Appointment } from '@/lib/types';
-import { LayoutDashboard, Users, CalendarDays, Settings, PieChart, LogOut, Heart } from 'lucide-react';
+import { LayoutDashboard, Users, CalendarDays, Settings, PieChart, LogOut, Heart, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 export default function Dashboard() {
-  const { user, logout, isLoading } = useAuth();
+  const { user, logout, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
+  const db = useFirestore();
   const [activeTab, setActiveTab] = useState('booking');
 
-  // Local State for Mock Firestore (In real app, this would be useFirestore hook)
-  const [doctors, setDoctors] = useState<Doctor[]>([
-    { id: '1', name: 'Dr. Ahmed Ali' },
-    { id: '2', name: 'Dr. Sara Khan' },
-  ]);
-  const [treatments, setTreatments] = useState<Treatment[]>([
-    { id: '1', name: 'Laser Hair Removal', cost: 12000 },
-    { id: '2', name: 'HydraFacial', cost: 8500 },
-    { id: '3', name: 'Botox Treatment', cost: 25000 },
-  ]);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  // Firestore Data Subscriptions
+  const doctorsQuery = useMemoFirebase(() => collection(db, 'doctors'), [db]);
+  const { data: doctors = [], isLoading: isDoctorsLoading } = useCollection(doctorsQuery);
+
+  const treatmentsQuery = useMemoFirebase(() => collection(db, 'treatments'), [db]);
+  const { data: treatments = [], isLoading: isTreatmentsLoading } = useCollection(treatmentsQuery);
+
+  const appointmentsQuery = useMemoFirebase(() => collection(db, 'appointments'), [db]);
+  const { data: appointments = [], isLoading: isAppointmentsLoading } = useCollection(appointmentsQuery);
 
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isAuthLoading && !user) {
       router.push('/');
     }
-  }, [user, isLoading, router]);
+  }, [user, isAuthLoading, router]);
 
-  if (isLoading || !user) return null;
-
-  const handleSaveAppointment = (app: Appointment) => {
-    setAppointments([...appointments, app]);
-  };
+  if (isAuthLoading || !user) return (
+    <div className="h-screen w-screen flex items-center justify-center">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+    </div>
+  );
 
   const handleDeleteAppointment = (id: string) => {
-    setAppointments(appointments.filter(a => a.id !== id));
+    deleteDocumentNonBlocking(doc(db, 'appointments', id));
     toast({ title: "Appointment Deleted" });
   };
 
   const handleMarkDone = (id: string) => {
-    setAppointments(appointments.map(a => a.id === id ? { ...a, status: 'Done' } : a));
+    updateDocumentNonBlocking(doc(db, 'appointments', id), { status: 'Done' });
     toast({ title: "Appointment marked as Done" });
   };
 
@@ -147,28 +164,25 @@ export default function Dashboard() {
           <main className="p-8 max-w-7xl w-full mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             {activeTab === 'booking' && (
               <AppointmentBooking 
-                doctors={doctors} 
-                treatments={treatments} 
-                onSave={handleSaveAppointment}
+                doctors={doctors as any} 
+                treatments={treatments as any} 
               />
             )}
             {activeTab === 'list' && (
               <AppointmentList 
-                appointments={appointments} 
+                appointments={appointments as any} 
                 onDelete={handleDeleteAppointment}
                 onMarkDone={handleMarkDone}
               />
             )}
             {activeTab === 'edit' && (
               <FormEdit 
-                doctors={doctors} 
-                treatments={treatments} 
-                onUpdateDoctors={setDoctors}
-                onUpdateTreatments={setTreatments}
+                doctors={doctors as any} 
+                treatments={treatments as any} 
               />
             )}
             {activeTab === 'finance' && user.role === 'superadmin' && (
-              <FinanceView appointments={appointments} />
+              <FinanceView appointments={appointments as any} />
             )}
           </main>
         </SidebarInset>
