@@ -3,33 +3,33 @@
   "placeholderImages": [
     {
       "id": "hero-clinic",
-      "description": "Modern aesthetic clinic interior with soft lighting",
-      "imageUrl": "https://picsum.photos/seed/ain-aesthetics-hero/1200/800",
-      "imageHint": "aesthetic clinic"
+      "description": "Modern hospital main building architecture",
+      "imageUrl": "https://picsum.photos/seed/hospital-hero-main/1200/800",
+      "imageHint": "hospital building"
     },
     {
       "id": "treatment-facial",
-      "description": "Close up of a professional facial treatment",
-      "imageUrl": "https://picsum.photos/seed/ain-facial-room/600/400",
-      "imageHint": "facial treatment"
+      "description": "Clean sterile hospital patient room",
+      "imageUrl": "https://picsum.photos/seed/hospital-patient-room/600/400",
+      "imageHint": "hospital room"
     },
     {
       "id": "treatment-laser",
-      "description": "Advanced laser skin treatment procedure",
-      "imageUrl": "https://picsum.photos/seed/ain-laser-room/600/400",
-      "imageHint": "laser treatment"
+      "description": "Advanced hospital surgical equipment",
+      "imageUrl": "https://picsum.photos/seed/hospital-surgery-tech/600/400",
+      "imageHint": "medical equipment"
     },
     {
       "id": "clinic-lobby",
-      "description": "Elegant clinic waiting area with premium decor",
-      "imageUrl": "https://picsum.photos/seed/ain-lobby-view/800/600",
-      "imageHint": "clinic lounge"
+      "description": "Spacious hospital waiting reception area",
+      "imageUrl": "https://picsum.photos/seed/hospital-reception-lobby/800/600",
+      "imageHint": "hospital lobby"
     },
     {
       "id": "doctor-consultation",
-      "description": "Professional doctor consulting with a patient",
-      "imageUrl": "https://picsum.photos/seed/ain-consultation/800/600",
-      "imageHint": "medical consultation"
+      "description": "Professional hospital doctor during consultation",
+      "imageUrl": "https://picsum.photos/seed/hospital-doctor-meeting/800/600",
+      "imageHint": "hospital doctor"
     }
   ]
 }
