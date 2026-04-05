@@ -3,31 +3,31 @@
     {
       "id": "hero-clinic",
       "description": "Modern aesthetic clinic interior with soft lighting",
-      "imageUrl": "https://picsum.photos/seed/clinic-hero/1200/800",
+      "imageUrl": "https://picsum.photos/seed/ain-aesthetics-hero/1200/800",
       "imageHint": "aesthetic clinic"
     },
     {
       "id": "treatment-facial",
       "description": "Close up of a professional facial treatment",
-      "imageUrl": "https://picsum.photos/seed/facial-care/600/400",
+      "imageUrl": "https://picsum.photos/seed/ain-facial-room/600/400",
       "imageHint": "facial treatment"
     },
     {
       "id": "treatment-laser",
       "description": "Advanced laser skin treatment procedure",
-      "imageUrl": "https://picsum.photos/seed/laser-skin/600/400",
+      "imageUrl": "https://picsum.photos/seed/ain-laser-room/600/400",
       "imageHint": "laser treatment"
     },
     {
       "id": "clinic-lobby",
       "description": "Elegant clinic waiting area with premium decor",
-      "imageUrl": "https://picsum.photos/seed/clinic-lobby/800/600",
-      "imageHint": "luxury interior"
+      "imageUrl": "https://picsum.photos/seed/ain-lobby-view/800/600",
+      "imageHint": "clinic lounge"
     },
     {
       "id": "doctor-consultation",
       "description": "Professional doctor consulting with a patient",
-      "imageUrl": "https://images.pexels.com/photos/7108396/pexels-photo-7108396.jpeg",
+      "imageUrl": "https://picsum.photos/seed/ain-consultation/800/600",
       "imageHint": "medical consultation"
     }
   ]
