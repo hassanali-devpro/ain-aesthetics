@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useCallback } from 'react';
@@ -15,10 +16,19 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { Doctor, Treatment, Appointment } from '@/lib/types';
 import { medicalHistoryAssistant } from '@/ai/flows/medical-history-assistant-flow';
-import { Loader2, Calendar, Phone, User as UserIcon, Sparkles, MessageCircle } from 'lucide-react';
+import { 
+  Loader2, 
+  Calendar, 
+  Phone, 
+  User as UserIcon, 
+  Sparkles, 
+  MessageCircle, 
+  Send, 
+  Copy, 
+  CheckCircle2,
+  Smartphone
+} from 'lucide-react';
 
-// Static time slots to avoid re-calculation during render
-// Expanded to full 24 hours at 30-minute intervals
 const TIME_SLOTS = [
   "00:00", "00:30", "01:00", "01:30", "02:00", "02:30", "03:00", "03:30",
   "04:00", "04:30", "05:00", "05:30", "06:00", "06:30", "07:00", "07:30",
@@ -36,6 +46,7 @@ export function AppointmentBooking({
   treatments: Treatment[]
 }) {
   const db = useFirestore();
+  const [lastBooked, setLastBooked] = useState<Appointment | null>(null);
   const [form, setForm] = useState({
     patientName: '',
     phone: '',
@@ -52,7 +63,6 @@ export function AppointmentBooking({
   const [aiSuggestions, setAiSuggestions] = useState<{ questions: string[], conditions: string[] } | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
 
-  // Memoize selections to avoid re-searching on every render
   const selectedTreatment = useMemo(() => (treatments || []).find(t => t.id === form.treatmentId), [form.treatmentId, treatments]);
   const selectedDoctor = useMemo(() => (doctors || []).find(d => d.id === form.doctorId), [form.doctorId, doctors]);
   
@@ -106,22 +116,37 @@ export function AppointmentBooking({
 
     setDocumentNonBlocking(doc(db, 'appointments', appId), appointment, { merge: true });
     
-    const message = `Dear ${appointment.patientName}, your appointment is confirmed on ${form.date} at ${form.time} with Dr. ${appointment.doctorName} for ${appointment.treatmentName}.`;
-    const whatsappUrl = `https://web.whatsapp.com/send?phone=${form.phone.replace(/\+/g, '')}&text=${encodeURIComponent(message)}`;
-    
+    setLastBooked(appointment);
     toast({
-      title: "Appointment Booked!",
-      description: `Appointment ID: ${appointment.id}`,
+      title: "Appointment Recorded",
+      description: `ID: ${appointment.id}. Select a notification method below.`,
     });
 
-    window.open(whatsappUrl, '_blank');
-    
     setForm({
       patientName: '', phone: '', age: '', date: '', time: '',
       doctorId: '', treatmentId: '', discount: '0',
       hasMedicalHistory: false, medicalHistory: '',
     });
     setAiSuggestions(null);
+  };
+
+  const getMessageText = (app: Appointment) => {
+    return `Dear ${app.patientName}, your appointment at Ain Aesthetics is confirmed for ${app.dateTime} with Dr. ${app.doctorName} for ${app.treatmentName}. Looking forward to seeing you!`;
+  };
+
+  const sendWhatsApp = (app: Appointment) => {
+    const url = `https://wa.me/${app.phone.replace(/\D/g, '')}?text=${encodeURIComponent(getMessageText(app))}`;
+    window.open(url, '_blank');
+  };
+
+  const sendSMS = (app: Appointment) => {
+    const url = `sms:${app.phone.replace(/\D/g, '')}?body=${encodeURIComponent(getMessageText(app))}`;
+    window.location.href = url;
+  };
+
+  const copyMessage = (app: Appointment) => {
+    navigator.clipboard.writeText(getMessageText(app));
+    toast({ title: "Message Copied", description: "You can now paste it manually." });
   };
 
   return (
@@ -132,7 +157,7 @@ export function AppointmentBooking({
             <Calendar className="w-5 h-5 text-primary" />
             Book New Appointment
           </CardTitle>
-          <CardTitle className="text-sm font-normal text-muted-foreground">Full 24-hour availability enabled</CardTitle>
+          <CardDescription>Enter patient details and select clinical services.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -177,7 +202,7 @@ export function AppointmentBooking({
                   <SelectTrigger className="rounded-xl h-11">
                     <SelectValue placeholder="Select Doctor" />
                   </SelectTrigger>
-                  <SelectContent className="max-h-[250px]">
+                  <SelectContent>
                     {(doctors || []).map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -188,7 +213,7 @@ export function AppointmentBooking({
                   <SelectTrigger className="rounded-xl h-11">
                     <SelectValue placeholder="Select Treatment" />
                   </SelectTrigger>
-                  <SelectContent className="max-h-[250px]">
+                  <SelectContent>
                     {(treatments || []).map(t => <SelectItem key={t.id} value={t.id}>{t.name} (PKR {t.cost.toLocaleString()})</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -199,7 +224,7 @@ export function AppointmentBooking({
               </div>
               <div className="space-y-2 flex flex-col justify-end">
                 <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Final Payable</p>
+                  <p className="text-[10px] font-black text-muted-foreground uppercase tracking-wider mb-1">Final Payable</p>
                   <p className="text-2xl font-black text-primary">PKR {finalCost.toLocaleString()}</p>
                 </div>
               </div>
@@ -214,15 +239,15 @@ export function AppointmentBooking({
                   checked={form.hasMedicalHistory} 
                   onCheckedChange={val => setForm(prev => ({...prev, hasMedicalHistory: val}))} 
                 />
-                <Label htmlFor="med-history" className="text-sm font-medium">Is the patient taking any medicine or had surgery?</Label>
+                <Label htmlFor="med-history" className="text-sm font-medium">Any medical history or current medication?</Label>
               </div>
 
               {form.hasMedicalHistory && (
                 <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
                   <div className="relative">
                     <Textarea 
-                      className="rounded-xl min-h-[120px] pr-24" 
-                      placeholder="Enter details..." 
+                      className="rounded-xl min-h-[100px] pr-24" 
+                      placeholder="Details..." 
                       value={form.medicalHistory} 
                       onChange={e => setForm(prev => ({...prev, medicalHistory: e.target.value}))} 
                     />
@@ -232,7 +257,7 @@ export function AppointmentBooking({
                       size="sm"
                       onClick={handleAiAnalysis}
                       disabled={isAiLoading || !form.medicalHistory}
-                      className="absolute bottom-3 right-3 rounded-lg shadow-sm font-bold gap-2 bg-white hover:bg-white"
+                      className="absolute bottom-3 right-3 rounded-lg font-bold gap-2 bg-white"
                     >
                       {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Sparkles className="w-4 h-4 text-primary" />}
                       AI Help
@@ -242,15 +267,15 @@ export function AppointmentBooking({
                   {aiSuggestions && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-primary/5 rounded-xl border border-primary/20">
                       <div className="space-y-2">
-                        <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Suggested Questions</p>
-                        <ul className="text-xs space-y-1.5">
-                          {aiSuggestions.questions.map((q, i) => <li key={i} className="flex gap-2 text-muted-foreground leading-relaxed"><span className="text-primary font-bold">Q:</span> {q}</li>)}
+                        <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Follow-up Questions</p>
+                        <ul className="text-xs space-y-1">
+                          {aiSuggestions.questions.map((q, i) => <li key={i} className="text-muted-foreground">• {q}</li>)}
                         </ul>
                       </div>
                       <div className="space-y-2">
-                        <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Potential Conditions</p>
+                        <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Clinical Indicators</p>
                         <div className="flex flex-wrap gap-1.5">
-                          {aiSuggestions.conditions.map((c, i) => <Badge key={i} variant="outline" className="bg-white px-2 py-0.5 font-semibold border-accent/20 text-accent">{c}</Badge>)}
+                          {aiSuggestions.conditions.map((c, i) => <Badge key={i} variant="outline" className="bg-white">{c}</Badge>)}
                         </div>
                       </div>
                     </div>
@@ -259,27 +284,53 @@ export function AppointmentBooking({
               )}
             </div>
 
-            <Button type="submit" className="w-full rounded-xl h-14 text-lg font-bold gap-3 shadow-lg shadow-primary/20 hover:scale-[1.01] transition-transform">
-              <MessageCircle className="w-6 h-6" />
-              Confirm & Open WhatsApp
+            <Button type="submit" className="w-full rounded-xl h-14 text-lg font-bold gap-3 shadow-lg shadow-primary/20">
+              <CheckCircle2 className="w-6 h-6" />
+              Confirm Booking
             </Button>
           </form>
         </CardContent>
       </Card>
 
       <div className="space-y-6">
+        {lastBooked && (
+          <Card className="shadow-lg border-2 border-primary/20 rounded-xl overflow-hidden animate-in zoom-in duration-300">
+            <CardHeader className="bg-primary/10 pb-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary">
+                <Send className="w-5 h-5" /> Confirmation Center
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="p-4 bg-muted/30 rounded-xl border text-sm italic text-muted-foreground leading-relaxed">
+                "{getMessageText(lastBooked)}"
+              </div>
+              <div className="grid grid-cols-1 gap-3">
+                <Button onClick={() => sendWhatsApp(lastBooked)} className="rounded-xl h-12 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold gap-3">
+                  <MessageCircle className="w-5 h-5" /> Send WhatsApp
+                </Button>
+                <Button onClick={() => sendSMS(lastBooked)} variant="outline" className="rounded-xl h-12 border-primary/30 text-primary font-bold gap-3">
+                  <Smartphone className="w-5 h-5" /> Send Direct SMS
+                </Button>
+                <Button onClick={() => copyMessage(lastBooked)} variant="ghost" className="rounded-xl h-12 text-muted-foreground font-bold gap-3">
+                  <Copy className="w-5 h-5" /> Copy to Clipboard
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Card className="shadow-sm border-none rounded-xl overflow-hidden">
           <CardHeader className="bg-secondary/10">
-            <CardTitle className="text-lg font-bold">Booking Summary</CardTitle>
+            <CardTitle className="text-lg font-bold">Live Breakdown</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5 pt-6">
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground font-medium">Treatment:</span>
+                <span className="text-muted-foreground font-medium">Service:</span>
                 <span className="font-bold text-foreground">{selectedTreatment?.name || '---'}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground font-medium">Standard Cost:</span>
+                <span className="text-muted-foreground font-medium">Standard:</span>
                 <span className="font-bold">PKR {cost.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-sm">
@@ -291,10 +342,6 @@ export function AppointmentBooking({
             <div className="flex justify-between items-center bg-primary/5 p-4 rounded-xl border border-primary/10">
               <span className="text-sm font-black text-primary uppercase">Total</span>
               <span className="text-2xl font-black text-primary">PKR {finalCost.toLocaleString()}</span>
-            </div>
-            
-            <div className="p-4 rounded-xl bg-muted/50 border border-border text-xs text-muted-foreground italic leading-relaxed">
-              Patient will be redirected to WhatsApp to receive confirmation details automatically.
             </div>
           </CardContent>
         </Card>
