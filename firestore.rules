@@ -27,12 +27,12 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && getRole() == 'superadmin';
+      return isSignedIn() && (getRole() == 'superadmin' || request.auth.token.email == 'hassanali.devpro@gmail.com');
     }
 
     function isAnyAdmin() {
       let role = getRole();
-      return isSignedIn() && (role == 'admin' || role == 'superadmin');
+      return isSignedIn() && (role == 'admin' || role == 'superadmin' || request.auth.token.email == 'hassanali.devpro@gmail.com');
     }
 
     function isOwner(userId) {
@@ -50,11 +50,14 @@ service cloud.firestore {
       // Super Admins can list everyone.
       allow list: if isSuperAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email);
       
-      // allow creation of their own doc. 
-      // Bootstrap superadmin email and default 'admin' role are allowed on initial creation.
-      allow create: if isOwner(userId) && (
-        request.resource.data.role == 'admin' || 
-        request.resource.data.email == 'hassanali.devpro@gmail.com'
+      // Allow creation:
+      // 1. Super Admins can create docs (for pre-authorizing staff).
+      // 2. Users can create their own doc during signup.
+      allow create: if isSuperAdmin() || (
+        isOwner(userId) && (
+          request.resource.data.role == 'admin' || 
+          request.resource.data.email == 'hassanali.devpro@gmail.com'
+        )
       );
       
       // Users can update their own data EXCEPT for the role field.
