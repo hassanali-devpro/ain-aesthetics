@@ -33,10 +33,13 @@ export function UserManagement() {
   const [newAdminEmail, setNewAdminEmail] = useState('');
 
   const usersQuery = useMemoFirebase(() => collection(db, 'users'), [db]);
-  const { data: users = [], isLoading } = useCollection(usersQuery);
+  const { data: usersData, isLoading } = useCollection(usersQuery);
 
-  const filteredUsers = (users as User[]).filter(u => 
-    u.email.toLowerCase().includes(search.toLowerCase())
+  // Safely handle null data from useCollection
+  const users = (usersData || []) as User[];
+
+  const filteredUsers = users.filter(u => 
+    u.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   const handleRoleChange = (userId: string, newRole: Role) => {
@@ -50,8 +53,6 @@ export function UserManagement() {
       return;
     }
     
-    // We create a document for the email if it doesn't exist to "pre-authorize" the admin role.
-    // In a real system, the user would sign up later and this doc would be merged or checked.
     const userId = `pre-auth-${Math.random().toString(36).substr(2, 9)}`;
     setDocumentNonBlocking(doc(db, 'users', userId), {
       email: newAdminEmail,
@@ -117,7 +118,7 @@ export function UserManagement() {
                         <Select 
                           value={u.role} 
                           onValueChange={(val) => handleRoleChange(u.id, val as Role)}
-                          disabled={u.email === 'hassanali.devpro@gmail.com'} // Protect primary superadmin
+                          disabled={u.email === 'hassanali.devpro@gmail.com'}
                         >
                           <SelectTrigger className="w-[140px] ml-auto rounded-lg">
                             <SelectValue />
