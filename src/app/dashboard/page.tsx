@@ -37,7 +37,7 @@ import {
   PieChart, 
   LogOut, 
   Heart, 
-  ShieldCheck,
+  ShieldCheck, 
   UserCog
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -164,7 +164,7 @@ export default function Dashboard() {
                     >
                       <PieChart className="w-5 h-5 mr-3" />
                       <span className="font-semibold">Finance Hub</span>
-                    </PieChart>
+                    </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton 
