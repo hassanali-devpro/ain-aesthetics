@@ -7,7 +7,7 @@ service cloud.firestore {
      * 
      * Roles:
      * - admin: Operational staff. Can book and manage appointments.
-     * - superadmin: Clinic owner/manager. Full access to finances, user roles, and master data.
+     * - superadmin: Clinic owner/manager. Full access to finances and user roles.
      */
 
     // --- Helper Functions ---
@@ -16,8 +16,8 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function getRole() {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+    function getRole(uid) {
+      let userPath = /databases/$(database)/documents/users/$(uid);
       return exists(userPath) ? get(userPath).data.get('role', 'none') : 'none';
     }
 
@@ -28,7 +28,7 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      let role = getRole();
+      let role = getRole(request.auth.uid);
       return isSignedIn() && (
         role == 'superadmin' || 
         request.auth.token.email == 'hassanali.devpro@gmail.com'
@@ -36,7 +36,7 @@ service cloud.firestore {
     }
 
     function isAnyAdmin() {
-      let role = getRole();
+      let role = getRole(request.auth.uid);
       return isSignedIn() && (
         role == 'admin' || 
         role == 'superadmin' || 
@@ -52,46 +52,46 @@ service cloud.firestore {
 
     match /users/{userId} {
       // Individual documents can be read by the owner or any admin.
-      allow get: if isOwner(userId) || isAnyAdmin();
+      allow get: if isSignedIn() && (isOwner(userId) || isAnyAdmin());
       
-      // Allow any signed in staff member to list the directory.
-      // Also allows new signups to check for invitations via filtered queries.
+      // Allow any signed-in user to list users. 
+      // This is required for finding invitations/pre-authorizations during sign-up.
       allow list: if isSignedIn();
       
       // Creation: 
       // 1. Main super admin can pre-authorize staff.
       // 2. A new user can create their own profile during first login.
-      allow create: if isMainSuperAdmin() || (
-        isOwner(userId) && (
-          request.resource.data.role == 'admin' ||
-          request.auth.token.email == 'hassanali.devpro@gmail.com'
-        )
+      allow create: if isSignedIn() && (
+        isMainSuperAdmin() || 
+        isOwner(userId)
       );
       
       // Updating:
       // 1. Main Super Admin can change anything (including roles).
       // 2. Users can update their own profile but NOT their role.
-      allow update: if isMainSuperAdmin() || (
-        isOwner(userId) && 
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+      allow update: if isSignedIn() && (
+        isMainSuperAdmin() || (
+          isOwner(userId) && 
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+        )
       );
       
-      // Deletion: Only Main Super Admin can remove staff.
+      // Deletion: Only Main Super Admin can remove staff records.
       allow delete: if isMainSuperAdmin();
     }
 
     match /doctors/{doctorId} {
-      allow get, list: if isAnyAdmin();
-      allow create, update, delete: if isSuperAdmin();
+      allow get, list: if isSignedIn() && isAnyAdmin();
+      allow create, update, delete: if isSignedIn() && isSuperAdmin();
     }
 
     match /treatments/{treatmentId} {
-      allow get, list: if isAnyAdmin();
-      allow create, update, delete: if isSuperAdmin();
+      allow get, list: if isSignedIn() && isAnyAdmin();
+      allow create, update, delete: if isSignedIn() && isSuperAdmin();
     }
 
     match /appointments/{appointmentId} {
-      allow get, list, create, update, delete: if isAnyAdmin();
+      allow get, list, create, update, delete: if isSignedIn() && isAnyAdmin();
     }
   }
 }
