@@ -284,8 +284,8 @@ export default function StaffLandingPage() {
             </p>
             <div className="flex gap-8 items-center">
               <Link className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="/login">Staff Login</Link>
-              <span className="text-sm font-medium text-muted-foreground">
-                Powered by <Link className="hover:text-primary transition-colors underline underline-offset-4 font-bold" href="https://asfahanarif.vercel.app" target="_blank" rel="noopener noreferrer">AxN</Link>
+              <span className="text-sm font-medium text-muted-foreground/80">
+                Powered by <Link className="hover:text-primary transition-colors font-bold" href="https://asfahanarif.vercel.app" target="_blank" rel="noopener noreferrer">AxN</Link>
               </span>
             </div>
           </div>
