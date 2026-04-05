@@ -5,97 +5,66 @@ service cloud.firestore {
     /**
      * DOCUMENTATION: CLINIC MANAGEMENT SYSTEM SECURITY RULES
      * 
-     * Core Philosophy:
-     * This ruleset implements a Role-Based Access Control (RBAC) model driven by a centralized 
-     * /users/{userId} collection. Authorization is partitioned by user roles: 'admin' for operational 
-     * management and 'superadmin' for high-level oversight and full administrative control.
-     * 
-     * Data Structure:
-     * - /users/{userId}: System user profiles containing role assignments.
-     * - /doctors/{doctorId}: Master list of medical practitioners.
-     * - /treatments/{treatmentId}: Catalog of clinical services and standard pricing.
-     * - /appointments/{appointmentId}: Transactional data for patient visits.
+     * Roles:
+     * - admin: Operational staff. Can book and manage appointments.
+     * - superadmin: Clinic owner/manager. Full access to finances, user roles, and master data (doctors/treatments).
      */
 
     // --- Helper Functions ---
 
-    /** Checks if the request is from a signed-in user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** Retrieves the role of the currently authenticated user. Handles missing docs gracefully. */
     function getRole() {
       let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
       return exists(userPath) ? get(userPath).data.role : 'none';
     }
 
-    /** Checks if the user has the 'admin' role. */
     function isAdmin() {
       return isSignedIn() && getRole() == 'admin';
     }
 
-    /** Checks if the user has the 'superadmin' role. */
     function isSuperAdmin() {
       return isSignedIn() && getRole() == 'superadmin';
     }
 
-    /** Checks if the user has any administrative privileges. */
     function isAnyAdmin() {
       return isAdmin() || isSuperAdmin();
     }
 
-    /** Checks if the authenticated user matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** Checks if the document exists and the user is the owner. */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for the User collection.
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAnyAdmin();
-      allow list: if isOwner(userId) || isAnyAdmin();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      // Users can see their own profile. Super Admins can manage all users.
+      allow get: if isOwner(userId) || isSuperAdmin();
+      allow list: if isSuperAdmin() || isOwner(userId);
+      // Only Super Admin can change roles or create pre-authorized user docs
+      allow create, update: if isSuperAdmin() || (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])));
       allow delete: if false;
     }
 
-    /**
-     * @description Rules for the Doctor collection.
-     */
     match /doctors/{doctorId} {
+      // Everyone on staff can see doctors for booking
       allow get, list: if isSignedIn();
-      allow create: if isAnyAdmin() && request.resource.data.id == doctorId;
-      allow update: if isAnyAdmin() && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAnyAdmin() && resource != null;
+      // Only Super Admin can manage the master list of doctors
+      allow create, update, delete: if isSuperAdmin();
     }
 
-    /**
-     * @description Rules for the Treatment collection.
-     */
     match /treatments/{treatmentId} {
+      // Everyone on staff can see treatments for booking
       allow get, list: if isSignedIn();
-      allow create: if isAnyAdmin() && request.resource.data.id == treatmentId;
-      allow update: if isAnyAdmin() && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAnyAdmin() && resource != null;
+      // Only Super Admin can manage the master list of treatments
+      allow create, update, delete: if isSuperAdmin();
     }
 
-    /**
-     * @description Rules for the Appointment collection.
-     */
     match /appointments/{appointmentId} {
-      allow get, list: if isAnyAdmin();
-      allow create: if isAnyAdmin() && request.resource.data.id == appointmentId;
-      allow update: if isAnyAdmin() && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAnyAdmin() && resource != null;
+      // Both Admins and Super Admins manage the clinical schedule
+      allow get, list, create, update, delete: if isAnyAdmin();
     }
   }
 }

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -29,7 +28,18 @@ import { AppointmentBooking } from '@/components/dashboard/appointment-booking';
 import { AppointmentList } from '@/components/dashboard/appointment-list';
 import { FormEdit } from '@/components/dashboard/form-edit';
 import { FinanceView } from '@/components/dashboard/finance-view';
-import { LayoutDashboard, Users, CalendarDays, Settings, PieChart, LogOut, Heart, Loader2 } from 'lucide-react';
+import { UserManagement } from '@/components/dashboard/user-management';
+import { 
+  Users, 
+  CalendarDays, 
+  Settings, 
+  PieChart, 
+  LogOut, 
+  Heart, 
+  Loader2,
+  ShieldCheck,
+  UserCog
+} from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 export default function Dashboard() {
@@ -73,6 +83,8 @@ export default function Dashboard() {
     toast({ title: "Appointment marked as Done" });
   };
 
+  const isSuperAdmin = user.role === 'superadmin';
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-background w-full">
@@ -83,8 +95,11 @@ export default function Dashboard() {
                 <Heart className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-foreground">Ain Aesthetics</h1>
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">{user.role}</p>
+                <h1 className="text-xl font-bold text-foreground leading-tight">Ain Aesthetics</h1>
+                <div className="flex items-center gap-1 mt-0.5">
+                  <ShieldCheck className="w-3 h-3 text-primary" />
+                  <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">{user.role}</p>
+                </div>
               </div>
             </div>
           </SidebarHeader>
@@ -117,20 +132,36 @@ export default function Dashboard() {
                   className="rounded-xl h-11 px-4 mb-2"
                 >
                   <Settings className="w-5 h-5 mr-3" />
-                  <span className="font-semibold">Manage Data</span>
+                  <span className="font-semibold">{isSuperAdmin ? 'Manage Data' : 'View Data'}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {user.role === 'superadmin' && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton 
-                    isActive={activeTab === 'finance'} 
-                    onClick={() => setActiveTab('finance')}
-                    className="rounded-xl h-11 px-4 mb-2"
-                  >
-                    <PieChart className="w-5 h-5 mr-3" />
-                    <span className="font-semibold">Finance</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+              
+              {isSuperAdmin && (
+                <>
+                  <div className="px-4 py-4">
+                    <p className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-[0.2em]">Super Admin</p>
+                  </div>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton 
+                      isActive={activeTab === 'finance'} 
+                      onClick={() => setActiveTab('finance')}
+                      className="rounded-xl h-11 px-4 mb-2"
+                    >
+                      <PieChart className="w-5 h-5 mr-3" />
+                      <span className="font-semibold">Finance Hub</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton 
+                      isActive={activeTab === 'users'} 
+                      onClick={() => setActiveTab('users')}
+                      className="rounded-xl h-11 px-4 mb-2"
+                    >
+                      <UserCog className="w-5 h-5 mr-3" />
+                      <span className="font-semibold">User Management</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </>
               )}
             </SidebarMenu>
           </SidebarContent>
@@ -183,10 +214,14 @@ export default function Dashboard() {
               <FormEdit 
                 doctors={doctors as any} 
                 treatments={treatments as any} 
+                userRole={user.role}
               />
             )}
-            {activeTab === 'finance' && user.role === 'superadmin' && (
+            {activeTab === 'finance' && isSuperAdmin && (
               <FinanceView appointments={appointments as any} />
+            )}
+            {activeTab === 'users' && isSuperAdmin && (
+              <UserManagement />
             )}
           </main>
         </SidebarInset>
