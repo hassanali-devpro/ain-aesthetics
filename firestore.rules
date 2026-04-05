@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * DOCUMENTATION: CLINIC MANAGEMENT SYSTEM SECURITY RULES
+     * 
+     * Core Philosophy:
+     * This ruleset implements a Role-Based Access Control (RBAC) model driven by a centralized 
+     * /users/{userId} collection. Authorization is partitioned by user roles: 'admin' for operational 
+     * management and 'superadmin' for high-level oversight and financial reporting.
+     * 
+     * Data Structure:
+     * - /users/{userId}: System user profiles containing role assignments.
+     * - /doctors/{doctorId}: Master list of medical practitioners.
+     * - /treatments/{treatmentId}: Catalog of clinical services and standard pricing.
+     * - /appointments/{appointmentId}: Transactional data for patient visits.
+     * 
+     * Key Security Decisions:
+     * 1. DBAC (Database Access Control): User permissions are determined by fetching the 'role' field 
+     *    from the user's document via get() calls.
+     * 2. Public-Auth Read: Master data (Doctors and Treatments) is visible to all signed-in users 
+     *    to populate application UI elements like dropdowns.
+     * 3. Operational Integrity: The 'admin' role is the primary actor for data creation and 
+     *    modifications across doctors, treatments, and appointments.
+     * 4. Reporting Access: The 'superadmin' role is restricted to read-only access on appointments, 
+     *    enabling financial analysis without allowing modification of operational records.
+     * 
+     * Denormalization for Authorization:
+     * The Appointment entity denormalizes 'doctorName', 'treatmentName', and 'treatmentCost'. 
+     * This ensures that historical records remain accurate regardless of future changes to the 
+     * master data and allows rules to operate on self-contained documents.
+     */
+
+    // --- Helper Functions ---
+
+    /** Checks if the request is from a signed-in user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Retrieves the role of the currently authenticated user. */
+    function getRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    /** Checks if the user has the 'admin' role. */
+    function isAdmin() {
+      return isSignedIn() && getRole() == 'admin';
+    }
+
+    /** Checks if the user has the 'superadmin' role. */
+    function isSuperAdmin() {
+      return isSignedIn() && getRole() == 'superadmin';
+    }
+
+    /** Checks if the authenticated user matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Checks if the document exists and the user is the owner. Used for updates/deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the User collection. Allows users to manage their own profiles and admins to view them.
+     * @path /users/{userId}
+     * @allow (create) Signed-in user 'abc' creating /users/abc.
+     * @deny (create) Signed-in user 'abc' creating /users/xyz.
+     * @principle Enforces path-to-UID consistency and self-ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if false; // Users cannot delete their own profiles via the client.
+    }
+
+    /**
+     * @description Rules for the Doctor collection. Publicly readable for all users; writable by admins.
+     * @path /doctors/{doctorId}
+     * @allow (get) Any authenticated user viewing a doctor's profile.
+     * @deny (update) A non-admin user attempting to change a doctor's name.
+     * @principle Public read access for authenticated users with admin-only management.
+     */
+    match /doctors/{doctorId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && request.resource.data.id == doctorId;
+      allow update: if isAdmin() && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Rules for the Treatment collection. Publicly readable for all users; writable by admins.
+     * @path /treatments/{treatmentId}
+     * @allow (list) An authenticated user fetching the list of treatments for a dropdown.
+     * @deny (delete) A 'superadmin' user attempting to delete a treatment.
+     * @principle Restricts master data modification to administrative accounts.
+     */
+    match /treatments/{treatmentId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && request.resource.data.id == treatmentId;
+      allow update: if isAdmin() && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Rules for the Appointment collection. Admins have full access; Super Admins have read access.
+     * @path /appointments/{appointmentId}
+     * @allow (list) A 'superadmin' fetching appointments for a financial report.
+     * @deny (create) A 'superadmin' attempting to book a new appointment.
+     * @principle Implements DBAC (Database Access Control) to separate operational vs reporting roles.
+     */
+    match /appointments/{appointmentId} {
+      allow get, list: if isAdmin() || isSuperAdmin();
+      allow create: if isAdmin() && request.resource.data.id == appointmentId;
+      allow update: if isAdmin() && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin() && resource != null;
+    }
+  }
+}
