@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-clinic",
+      "description": "Modern aesthetic clinic interior",
+      "imageUrl": "https://picsum.photos/seed/clinic1/1200/600",
+      "imageHint": "aesthetic clinic"
+    },
+    {
+      "id": "treatment-facial",
+      "description": "Patient receiving facial treatment",
+      "imageUrl": "https://picsum.photos/seed/facial/600/400",
+      "imageHint": "facial treatment"
+    }
+  ]
+}

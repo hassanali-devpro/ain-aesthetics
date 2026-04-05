@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
+import { Loader2, KeyRound, Mail } from 'lucide-react';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
@@ -24,8 +26,9 @@ export function LoginForm() {
       await login(email, password);
       toast({
         title: "Logged in successfully",
-        description: `Welcome back!`,
+        description: `Welcome back to your workspace!`,
       });
+      // Redirect handled by the page component, but just in case:
       router.push('/dashboard');
     } catch (error: any) {
       toast({
@@ -39,48 +42,61 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md shadow-xl border-none">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold text-center text-primary">Ain-Aesthetics</CardTitle>
-        <CardDescription className="text-center">
-          Enter your credentials to access the portal
+    <Card className="w-full max-w-md shadow-2xl border-none rounded-3xl overflow-hidden">
+      <CardHeader className="space-y-2 text-center bg-white pb-8 pt-10">
+        <CardTitle className="text-3xl font-bold text-foreground">Clinic Portal</CardTitle>
+        <CardDescription className="text-base text-muted-foreground font-medium">
+          Enter your professional credentials to access the clinic dashboard
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleLogin} className="space-y-4">
+      <CardContent className="px-8 pb-10">
+        <form onSubmit={handleLogin} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input 
-              id="email" 
-              type="email" 
-              placeholder="name@example.com" 
-              className="rounded-xl"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required 
-            />
+            <Label htmlFor="email" className="text-sm font-semibold ml-1">Work Email</Label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="doctor@ainaesthetics.com" 
+                className="rounded-xl h-12 pl-12 bg-secondary/50 border-transparent focus:bg-white focus:border-primary transition-all"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required 
+              />
+            </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input 
-              id="password" 
-              type="password" 
-              className="rounded-xl"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required 
-            />
+            <Label htmlFor="password" className="text-sm font-semibold ml-1">Security Password</Label>
+            <div className="relative">
+              <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                id="password" 
+                type="password" 
+                placeholder="••••••••"
+                className="rounded-xl h-12 pl-12 bg-secondary/50 border-transparent focus:bg-white focus:border-primary transition-all"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required 
+              />
+            </div>
           </div>
           <Button 
             type="submit" 
-            className="w-full rounded-xl mt-4 font-semibold h-11"
+            className="w-full rounded-xl mt-4 font-bold h-12 text-lg shadow-lg shadow-primary/20 transition-all hover:scale-[1.01] active:scale-[0.99]"
             disabled={isLoggingIn}
           >
-            {isLoggingIn ? "Authenticating..." : "Access Dashboard"}
+            {isLoggingIn ? (
+              <span className="flex items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin" /> Authenticating...
+              </span>
+            ) : "Access Dashboard"}
           </Button>
-          <p className="text-xs text-center text-muted-foreground mt-2">
-            Role will be determined automatically based on your account.
-          </p>
+          <div className="mt-4 p-4 rounded-xl bg-primary/5 border border-primary/10">
+            <p className="text-xs text-center text-primary/80 font-medium italic">
+              Access is restricted to authorized clinic personnel only. Roles are assigned automatically based on verified credentials.
+            </p>
+          </div>
         </form>
       </CardContent>
     </Card>
