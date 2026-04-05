@@ -54,16 +54,15 @@ service cloud.firestore {
       // Individual documents can be read by the owner or any admin.
       allow get: if isOwner(userId) || isAnyAdmin();
       
-      // Allow any signed in user to list, so they can find their own invitation.
-      // This is necessary because new users need to query for their pre-authorized role during signup.
+      // Allow any signed in staff member to list the directory.
+      // Also allows new signups to check for invitations via filtered queries.
       allow list: if isSignedIn();
       
       // Creation: 
-      // 1. Main super admin can create any profile (e.g., pre-authorization).
+      // 1. Main super admin can pre-authorize staff.
       // 2. A new user can create their own profile during first login.
       allow create: if isMainSuperAdmin() || (
         isOwner(userId) && (
-          // Default role for new signups is admin unless they are the main dev
           request.resource.data.role == 'admin' ||
           request.auth.token.email == 'hassanali.devpro@gmail.com'
         )

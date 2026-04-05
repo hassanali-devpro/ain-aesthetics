@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -111,12 +110,12 @@ export function UserManagement() {
     } catch (error: any) {
       let message = "Ensure the user has an active account.";
       if (error.code === 'auth/user-not-found') {
-        message = "No Firebase Auth account found for this email. Ask them to sign up first.";
+        message = "No account found. Ask the staff member to sign up first.";
       }
       toast({ 
         variant: "destructive", 
         title: "Reset Failed", 
-        description: error.message || message 
+        description: message 
       });
     } finally {
       setIsResetting(null);
@@ -151,21 +150,10 @@ export function UserManagement() {
         isPreAuthorized: true
       }, { merge: true });
 
-      // 2. Best-effort: Try to send the reset email immediately
-      // This will only work if the account already exists in Auth, otherwise it catches gracefully
-      try {
-        await sendPasswordReset(newAdminEmail);
-        toast({ 
-          title: "Authorized & Email Sent", 
-          description: `Invitation created and reset email sent to ${newAdminEmail}.` 
-        });
-      } catch (authError: any) {
-        // Case: User doesn't exist in Firebase Auth yet
-        toast({ 
-          title: "Authorized Successfully", 
-          description: `${newAdminEmail} can now sign up. (Note: Email sent fails if they don't have an account yet).` 
-        });
-      }
+      toast({ 
+        title: "Staff Authorized", 
+        description: `${newAdminEmail} is now pre-authorized as an Admin. Ask them to sign up to activate their account.` 
+      });
 
       setNewAdminEmail('');
     } finally {
@@ -319,7 +307,7 @@ export function UserManagement() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Authorize a new staff member. The system will attempt to send a reset email if an account already exists.
+                Authorize a new staff member. Note: You can only send a reset email after they have signed up for the first time.
               </p>
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Staff Email</Label>
