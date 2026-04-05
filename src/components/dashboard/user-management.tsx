@@ -1,7 +1,15 @@
 "use client"
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { 
+  useFirestore, 
+  useCollection, 
+  useMemoFirebase, 
+  updateDocumentNonBlocking, 
+  setDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  sendPasswordReset
+} from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +22,7 @@ import {
   TableHead, 
   TableHeader, 
   TableRow 
-} from '@/components/ui/table';
+} from '@/table';
 import { Badge } from '@/components/ui/badge';
 import { 
   Select, 
@@ -23,19 +31,30 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle, 
+  AlertDialogTrigger 
+} from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import { User, Role } from '@/lib/types';
-import { UserCog, Plus, Search, ShieldCheck, Mail } from 'lucide-react';
+import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2 } from 'lucide-react';
 
 export function UserManagement() {
   const db = useFirestore();
   const [search, setSearch] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [isResetting, setIsResetting] = useState<string | null>(null);
 
   const usersQuery = useMemoFirebase(() => collection(db, 'users'), [db]);
   const { data: usersData, isLoading } = useCollection(usersQuery);
 
-  // Safely handle null data from useCollection
   const users = (usersData || []) as User[];
 
   const filteredUsers = users.filter(u => 
@@ -45,6 +64,33 @@ export function UserManagement() {
   const handleRoleChange = (userId: string, newRole: Role) => {
     updateDocumentNonBlocking(doc(db, 'users', userId), { role: newRole });
     toast({ title: "Role Updated", description: `User role changed to ${newRole}` });
+  };
+
+  const handleDeleteUser = (userId: string, email: string) => {
+    deleteDocumentNonBlocking(doc(db, 'users', userId));
+    toast({ 
+      title: "Staff Member Deleted", 
+      description: `Access profile for ${email} has been removed from Firestore.` 
+    });
+  };
+
+  const handlePasswordReset = async (email: string) => {
+    setIsResetting(email);
+    try {
+      await sendPasswordReset(email);
+      toast({ 
+        title: "Reset Email Sent", 
+        description: `A password reset link has been sent to ${email}.` 
+      });
+    } catch (error: any) {
+      toast({ 
+        variant: "destructive", 
+        title: "Reset Failed", 
+        description: error.message || "Ensure the user has an active account." 
+      });
+    } finally {
+      setIsResetting(null);
+    }
   };
 
   const preAuthorizeAdmin = () => {
@@ -62,19 +108,22 @@ export function UserManagement() {
     }, { merge: true });
 
     setNewAdminEmail('');
-    toast({ title: "Admin Pre-authorized", description: `${newAdminEmail} will be an Admin upon registration.` });
+    toast({ 
+      title: "Admin Pre-authorized", 
+      description: `${newAdminEmail} will be an Admin upon their first registration.` 
+    });
   };
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 shadow-sm border-none rounded-xl overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <Card className="lg:col-span-3 shadow-sm border-none rounded-xl overflow-hidden">
           <CardHeader className="bg-white/50 border-b">
             <CardTitle className="text-xl flex items-center gap-2">
               <UserCog className="w-5 h-5 text-primary" />
-              Manage Staff Roles
+              Staff Directory
             </CardTitle>
-            <CardDescription>Assign administrative privileges to clinic personnel</CardDescription>
+            <CardDescription>Manage roles, reset credentials, or remove staff access</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="mb-6 relative">
@@ -87,53 +136,97 @@ export function UserManagement() {
               />
             </div>
 
-            <Table>
-              <TableHeader className="bg-muted/30">
-                <TableRow>
-                  <TableHead>Staff Member</TableHead>
-                  <TableHead>Current Role</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={3} className="text-center py-10">Loading staff...</TableCell></TableRow>
-                ) : filteredUsers.length === 0 ? (
-                  <TableRow><TableCell colSpan={3} className="text-center py-10 text-muted-foreground">No staff members found.</TableCell></TableRow>
-                ) : (
-                  filteredUsers.map(u => (
-                    <TableRow key={u.id}>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-sm">{u.email}</span>
-                          <span className="text-[10px] font-mono text-muted-foreground">{u.id}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={u.role === 'superadmin' ? 'default' : 'secondary'} className="capitalize">
-                          {u.role}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Select 
-                          value={u.role} 
-                          onValueChange={(val) => handleRoleChange(u.id, val as Role)}
-                          disabled={u.email === 'hassanali.devpro@gmail.com'}
-                        >
-                          <SelectTrigger className="w-[140px] ml-auto rounded-lg">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="superadmin">Super Admin</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-muted/30">
+                  <TableRow>
+                    <TableHead>Staff Member</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Account Actions</TableHead>
+                    <TableHead className="text-right">Manage Role</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    <TableRow><TableCell colSpan={4} className="text-center py-10">Loading staff...</TableCell></TableRow>
+                  ) : filteredUsers.length === 0 ? (
+                    <TableRow><TableCell colSpan={4} className="text-center py-10 text-muted-foreground">No staff members found.</TableCell></TableRow>
+                  ) : (
+                    filteredUsers.map(u => (
+                      <TableRow key={u.id}>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-sm">{u.email}</span>
+                            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-tighter">UID: {u.id}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={u.role === 'superadmin' ? 'default' : 'secondary'} className="capitalize">
+                            {u.role}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="h-8 px-2 text-xs gap-2"
+                              onClick={() => handlePasswordReset(u.email)}
+                              disabled={isResetting === u.email}
+                            >
+                              {isResetting === u.email ? <Loader2 className="w-3 h-3 animate-spin" /> : <KeyRound className="w-3 h-3 text-muted-foreground" />}
+                              Reset Password
+                            </Button>
+                            
+                            {u.email !== 'hassanali.devpro@gmail.com' && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/5">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Remove Staff Member?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      This will delete the access profile for <strong>{u.email}</strong>. They will no longer be able to access the dashboard.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction 
+                                      onClick={() => handleDeleteUser(u.id, u.email)}
+                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    >
+                                      Delete Profile
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Select 
+                            value={u.role} 
+                            onValueChange={(val) => handleRoleChange(u.id, val as Role)}
+                            disabled={u.email === 'hassanali.devpro@gmail.com'}
+                          >
+                            <SelectTrigger className="w-[140px] ml-auto rounded-lg h-8">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="superadmin">Super Admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
 
@@ -141,15 +234,15 @@ export function UserManagement() {
           <Card className="shadow-sm border-none rounded-xl overflow-hidden">
             <CardHeader className="bg-primary/5">
               <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary">
-                <Plus className="w-5 h-5" /> Pre-authorize Admin
+                <Plus className="w-5 h-5" /> Invite Staff
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Add an email address to pre-assign the <strong>Admin</strong> role. When the person signs up with this email, they will automatically receive clinic access.
+                Add an email to pre-assign the <strong>Admin</strong> role. 
               </p>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Staff Email</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Work Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
@@ -163,6 +256,9 @@ export function UserManagement() {
               <Button onClick={preAuthorizeAdmin} className="w-full rounded-xl font-bold gap-2 shadow-lg shadow-primary/10">
                 Grant Pre-Authorization
               </Button>
+              <div className="p-3 rounded-lg bg-muted/50 border text-[10px] text-muted-foreground leading-tight italic">
+                Note: After pre-authorization, tell the staff member to sign up at the login page.
+              </div>
             </CardContent>
           </Card>
 
@@ -172,7 +268,7 @@ export function UserManagement() {
               <h4 className="font-bold text-sm">Security Policy</h4>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed italic">
-              Super Admins have full oversight of financial data and can modify the master treatment catalog. Regular Admins are restricted to booking and managing the clinical schedule.
+              Super Admins can manage the entire staff roster and financial data. Deleting a profile removes Firestore access immediately.
             </p>
           </div>
         </div>
