@@ -55,11 +55,11 @@ service cloud.firestore {
       allow get: if isSignedIn() && (isOwner(userId) || isAnyAdmin());
       
       // Allow any signed-in user to list users. 
-      // This is required for finding invitations/pre-authorizations during sign-up.
+      // Required for finding pre-authorizations during sign-up.
       allow list: if isSignedIn();
       
       // Creation: 
-      // 1. Main super admin can pre-authorize staff.
+      // 1. Main super admin can authorize staff.
       // 2. A new user can create their own profile during first login.
       allow create: if isSignedIn() && (
         isMainSuperAdmin() || 
@@ -76,8 +76,14 @@ service cloud.firestore {
         )
       );
       
-      // Deletion: Only Main Super Admin can remove staff records.
-      allow delete: if isMainSuperAdmin();
+      // Deletion: 
+      // 1. Main Super Admin can remove records.
+      // 2. A user can delete a record IF it is a pre-authorization for their email.
+      allow delete: if isMainSuperAdmin() || (
+        isSignedIn() && 
+        resource.data.get('isPreAuthorized', false) == true && 
+        resource.data.get('email', '') == request.auth.token.email
+      );
     }
 
     match /doctors/{doctorId} {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   useFirestore, 
   useCollection, 
@@ -68,34 +68,48 @@ export function UserManagement() {
 
   const users = (usersData || []) as User[];
 
-  const filteredUsers = users.filter(u => 
+  // Logic to hide "Invited" placeholder if the same email has an "Active" account
+  const displayUsers = useMemo(() => {
+    const map = new Map<string, User>();
+    
+    users.forEach(u => {
+      const email = u.email.toLowerCase();
+      const existing = map.get(email);
+      
+      // Active users (not pre-authorized) always override Invited users
+      if (!existing || (!u.isPreAuthorized && existing.isPreAuthorized)) {
+        map.set(email, u);
+      }
+    });
+    
+    return Array.from(map.values());
+  }, [users]);
+
+  const filteredUsers = displayUsers.filter(u => 
     u.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   const handleRoleChange = (userId: string, newRole: Role) => {
     if (!isMainSuperAdmin) {
-      toast({ variant: "destructive", title: "Access Denied", description: "Only the main Super Admin can change roles." });
+      toast({ variant: "destructive", title: "Access Denied" });
       return;
     }
     updateDocumentNonBlocking(doc(db, 'users', userId), { role: newRole });
-    toast({ title: "Role Updated", description: `User role changed to ${newRole}` });
+    toast({ title: "Role Updated" });
   };
 
   const handleDeleteUser = (userId: string, email: string) => {
     if (!isMainSuperAdmin) return;
     deleteDocumentNonBlocking(doc(db, 'users', userId));
-    toast({ 
-      title: "Staff Member Deleted", 
-      description: `Access profile for ${email} has been removed.` 
-    });
+    toast({ title: "Staff Profile Removed" });
   };
 
   const handlePasswordReset = async (email: string, isPreAuthorized: boolean) => {
     if (isPreAuthorized) {
       toast({
         variant: "destructive",
-        title: "Account Not Found",
-        description: "This staff member hasn't created their account yet. They must sign up first before a password reset can be issued.",
+        title: "Account Not Active",
+        description: "Invite must be accepted first. Staff must sign up to activate.",
       });
       return;
     }
@@ -103,20 +117,9 @@ export function UserManagement() {
     setIsResetting(email);
     try {
       await sendPasswordReset(email);
-      toast({ 
-        title: "Reset Email Sent", 
-        description: `A password reset link has been sent to ${email}.` 
-      });
+      toast({ title: "Reset Email Sent", description: `Link sent to ${email}` });
     } catch (error: any) {
-      let message = "Ensure the user has an active account.";
-      if (error.code === 'auth/user-not-found') {
-        message = "No account found. Ask the staff member to sign up first.";
-      }
-      toast({ 
-        variant: "destructive", 
-        title: "Reset Failed", 
-        description: message 
-      });
+      toast({ variant: "destructive", title: "Failed", description: "Account must be registered first." });
     } finally {
       setIsResetting(null);
     }
@@ -124,7 +127,7 @@ export function UserManagement() {
 
   const inviteStaff = async () => {
     if (!isMainSuperAdmin) {
-      toast({ variant: "destructive", title: "Permission Denied", description: "Only the main Super Admin can authorize staff." });
+      toast({ variant: "destructive", title: "Permission Denied" });
       return;
     }
 
@@ -134,15 +137,13 @@ export function UserManagement() {
     }
     
     if (users.some(u => u.email.toLowerCase() === newAdminEmail.toLowerCase())) {
-      toast({ variant: "destructive", title: "Already Exists", description: "This user is already in your directory." });
+      toast({ variant: "destructive", title: "Already Exists" });
       return;
     }
 
     setIsInviting(true);
     try {
       const tempId = `invited-${Math.random().toString(36).substr(2, 9)}`;
-      
-      // 1. Create the pre-authorization record
       setDocumentNonBlocking(doc(db, 'users', tempId), {
         email: newAdminEmail,
         role: 'admin',
@@ -151,8 +152,8 @@ export function UserManagement() {
       }, { merge: true });
 
       toast({ 
-        title: "Staff Authorized", 
-        description: `${newAdminEmail} is now pre-authorized as an Admin. Ask them to sign up to activate their account.` 
+        title: "Staff Invited", 
+        description: `${newAdminEmail} can now register to access the clinic.` 
       });
 
       setNewAdminEmail('');
@@ -166,7 +167,7 @@ export function UserManagement() {
       {!isMainSuperAdmin && (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-800 animate-in fade-in slide-in-from-top-2">
           <Lock className="w-5 h-5 shrink-0" />
-          <p className="text-sm font-medium">Role management is restricted. Only the main Super Admin can authorize new staff or change roles.</p>
+          <p className="text-sm font-medium">Restricted: Only the main Super Admin can manage staff roles or invites.</p>
         </div>
       )}
 
@@ -177,14 +178,14 @@ export function UserManagement() {
               <UserCog className="w-5 h-5 text-primary" />
               Staff Directory
             </CardTitle>
-            <CardDescription>Manage roles, monitor status, and control system access</CardDescription>
+            <CardDescription>Monitor staff status and clinical permissions</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="mb-6 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search staff by email..." 
-                className="pl-10 rounded-xl"
+              <input 
+                placeholder="Search staff..." 
+                className="w-full h-11 pl-10 pr-4 rounded-xl border border-input bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
@@ -198,22 +199,22 @@ export function UserManagement() {
                     <TableHead>Status</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Actions</TableHead>
-                    <TableHead className="text-right">Set Permission</TableHead>
+                    <TableHead className="text-right">Permission</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isLoading ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-10">Loading staff data...</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-10">Syncing directory...</TableCell></TableRow>
                   ) : filteredUsers.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No records found matching your search.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground italic">No staff records found.</TableCell></TableRow>
                   ) : (
                     filteredUsers.map(u => (
                       <TableRow key={u.id}>
                         <TableCell>
                           <div className="flex flex-col">
                             <span className="font-semibold text-sm">{u.email}</span>
-                            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-tighter">
-                              {u.isPreAuthorized ? "Placeholder" : `UID: ${u.id}`}
+                            <span className="text-[10px] font-mono text-muted-foreground tracking-tighter">
+                              {u.isPreAuthorized ? "PENDING ACTIVATION" : `ID: ${u.id.slice(0, 8)}...`}
                             </span>
                           </div>
                         </TableCell>
@@ -255,18 +256,18 @@ export function UserManagement() {
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>Revoke Access?</AlertDialogTitle>
+                                    <AlertDialogTitle>Remove Staff?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      This will permanently remove the staff profile for <strong>{u.email}</strong>.
+                                      This will revoke all clinical access for <strong>{u.email}</strong>.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
-                                    <AlertDialogCancel>Keep Staff</AlertDialogCancel>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
                                     <AlertDialogAction 
                                       onClick={() => handleDeleteUser(u.id, u.email)}
                                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                     >
-                                      Confirm Deletion
+                                      Confirm Removal
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -302,19 +303,19 @@ export function UserManagement() {
           <Card className={`shadow-sm border-none rounded-xl overflow-hidden border-primary/20 bg-primary/5 ${!isMainSuperAdmin ? 'opacity-60 grayscale' : ''}`}>
             <CardHeader className="pb-4">
               <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary">
-                <Send className="w-5 h-5" /> Quick Invite
+                <Send className="w-5 h-5" /> Authorize Staff
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Authorize a new staff member. Note: You can only send a reset email after they have signed up for the first time.
+                Add a work email to the clinic directory. They will be granted Admin access automatically upon signup.
               </p>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Staff Email</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Email Address</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
-                    placeholder="name@ainaesthetics.com" 
+                    placeholder="doctor@ainaesthetics.com" 
                     className="pl-10 rounded-xl h-11 bg-white"
                     value={newAdminEmail}
                     onChange={e => setNewAdminEmail(e.target.value)}
@@ -324,7 +325,7 @@ export function UserManagement() {
               </div>
               <Button onClick={inviteStaff} disabled={isInviting || !isMainSuperAdmin} className="w-full rounded-xl font-bold gap-2 shadow-lg shadow-primary/10 h-11">
                 {isInviting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                Authorize Staff
+                Authorize Email
               </Button>
             </CardContent>
           </Card>
@@ -332,10 +333,10 @@ export function UserManagement() {
           <div className="p-6 rounded-2xl bg-secondary/30 border border-border space-y-3">
             <div className="flex items-center gap-2 text-foreground">
               <ShieldCheck className="w-5 h-5 text-primary" />
-              <h4 className="font-bold text-sm">Main Super Admin</h4>
+              <h4 className="font-bold text-sm">Security Policy</h4>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              <strong>{MAIN_SUPER_ADMIN_EMAIL}</strong> is the only account authorized to manage user roles and revoke clinical access permissions.
+              New personnel must register an account to activate their authorization. Once registered, their status will switch from "Invited" to "Active."
             </p>
           </div>
         </div>
