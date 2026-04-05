@@ -49,31 +49,41 @@ export function AppointmentList({
         <head>
           <title>Receipt - ${app.id}</title>
           <style>
-            body { font-family: sans-serif; padding: 40px; }
+            body { font-family: sans-serif; padding: 40px; color: #333; }
             .header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 20px; }
             .details { margin-top: 30px; }
-            .row { display: flex; justify-content: space-between; margin-bottom: 10px; }
-            .footer { margin-top: 50px; text-align: center; font-size: 12px; color: #777; }
-            .total { font-size: 20px; font-weight: bold; margin-top: 20px; border-top: 1px solid #eee; padding-top: 10px; }
+            .row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+            .label { color: #666; font-weight: 500; }
+            .value { font-weight: 600; }
+            .discount { color: #e11d48; }
+            .footer { margin-top: 50px; text-align: center; font-size: 12px; color: #777; border-top: 1px solid #eee; padding-top: 20px; }
+            .total { font-size: 22px; font-weight: 800; margin-top: 24px; border-top: 2px solid #333; padding-top: 12px; color: #000; }
           </style>
         </head>
         <body>
           <div class="header">
-            <h1>Ain-Aesthetics</h1>
-            <p>Medical Receipt</p>
+            <h1 style="margin: 0; color: #7c3aed;">Ain-Aesthetics</h1>
+            <p style="margin: 5px 0 0; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; font-size: 12px; color: #666;">Official Medical Receipt</p>
           </div>
           <div class="details">
-            <div class="row"><span>Appointment ID:</span> <span>${app.id}</span></div>
-            <div class="row"><span>Patient Name:</span> <span>${app.patientName}</span></div>
-            <div class="row"><span>Doctor:</span> <span>${app.doctorName}</span></div>
-            <div class="row"><span>Treatment:</span> <span>${app.treatmentName}</span></div>
-            <div class="row"><span>Date & Time:</span> <span>${app.dateTime}</span></div>
+            <div class="row"><span class="label">Appointment ID:</span> <span class="value">${app.id}</span></div>
+            <div class="row"><span class="label">Patient Name:</span> <span class="value">${app.patientName}</span></div>
+            <div class="row"><span class="label">Doctor:</span> <span class="value">${app.doctorName}</span></div>
+            <div class="row"><span class="label">Treatment:</span> <span class="value">${app.treatmentName}</span></div>
+            <div class="row"><span class="label">Date & Time:</span> <span class="value">${app.dateTime}</span></div>
+            <div class="row" style="margin-top: 20px; border-top: 1px dashed #eee; padding-top: 10px;">
+              <span class="label">Treatment Cost:</span> <span class="value">PKR ${app.treatmentCost.toLocaleString()}</span>
+            </div>
+            <div class="row">
+              <span class="label">Discount:</span> <span class="value discount">-PKR ${app.discount.toLocaleString()}</span>
+            </div>
             <div class="total">
-              <div class="row"><span>Final Cost:</span> <span>PKR ${app.finalCost.toLocaleString()}</span></div>
+              <div class="row"><span>Final Payable:</span> <span>PKR ${app.finalCost.toLocaleString()}</span></div>
             </div>
           </div>
           <div class="footer">
-            <p>Thank you for choosing Ain-Aesthetics</p>
+            <p>This is a computer-generated receipt. No signature required.</p>
+            <p style="margin-top: 10px;">Thank you for choosing Ain-Aesthetics for your wellness journey.</p>
           </div>
         </body>
       </html>
@@ -141,7 +151,8 @@ export function AppointmentList({
                 <TableHead>Doctor</TableHead>
                 <TableHead>Treatment</TableHead>
                 <TableHead>Date/Time</TableHead>
-                <TableHead>Cost</TableHead>
+                <TableHead>Discount</TableHead>
+                <TableHead>Total Cost</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -149,7 +160,7 @@ export function AppointmentList({
             <TableBody>
               {filteredAppointments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
                     No appointments found matching your filters.
                   </TableCell>
                 </TableRow>
@@ -166,6 +177,7 @@ export function AppointmentList({
                     <TableCell>{app.doctorName}</TableCell>
                     <TableCell>{app.treatmentName}</TableCell>
                     <TableCell className="text-xs">{app.dateTime}</TableCell>
+                    <TableCell className="text-destructive font-medium">-PKR {app.discount.toLocaleString()}</TableCell>
                     <TableCell className="font-bold">PKR {app.finalCost.toLocaleString()}</TableCell>
                     <TableCell>
                       <Badge variant={app.status === 'Done' ? 'default' : 'secondary'} className={app.status === 'Done' ? 'bg-green-100 text-green-700 hover:bg-green-200' : ''}>
@@ -184,7 +196,7 @@ export function AppointmentList({
                           </Button>
                         </DialogTrigger>
                         {editingAppointment && (
-                          <DialogContent className="max-w-sm rounded-2xl p-6">
+                          <DialogContent className="max-w-sm rounded-2xl p-6 sm:p-8">
                             <DialogHeader className="mb-4">
                               <DialogTitle className="text-xl font-bold">Edit Appointment</DialogTitle>
                               <p className="text-xs text-muted-foreground font-mono">ID: {editingAppointment.id}</p>
@@ -237,7 +249,7 @@ export function AppointmentList({
                             </div>
                             <DialogFooter className="mt-6 flex flex-row gap-3">
                               <Button variant="outline" className="rounded-xl h-10 flex-1 font-semibold text-sm" onClick={() => setEditingAppointment(null)}>Cancel</Button>
-                              <Button className="rounded-xl h-10 flex-1 font-bold shadow-lg shadow-primary/20 text-sm" onClick={handleUpdate}>Save</Button>
+                              <Button className="rounded-xl h-10 flex-1 font-bold shadow-lg shadow-primary/20 text-sm" onClick={handleUpdate}>Save Changes</Button>
                             </DialogFooter>
                           </DialogContent>
                         )}
