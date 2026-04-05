@@ -32,7 +32,11 @@ service cloud.firestore {
 
     function isAnyAdmin() {
       let role = getRole();
-      return isSignedIn() && (role == 'admin' || role == 'superadmin' || request.auth.token.email == 'hassanali.devpro@gmail.com');
+      return isSignedIn() && (
+        role == 'admin' || 
+        role == 'superadmin' || 
+        request.auth.token.email == 'hassanali.devpro@gmail.com'
+      );
     }
 
     function isOwner(userId) {
@@ -42,13 +46,9 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      // Users can see their own profile. Super Admins can manage all users.
-      allow get: if isOwner(userId) || isSuperAdmin();
-      
-      // Allow list for pre-authorization lookup: 
-      // Users can query to find their own pre-authorization by email.
-      // Super Admins can list everyone.
-      allow list: if isSuperAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email);
+      // Admins and Super Admins can see the staff directory. 
+      // Users can see their own profile.
+      allow get, list: if isOwner(userId) || isAnyAdmin();
       
       // Allow creation:
       // 1. Super Admins can create docs (for pre-authorizing staff).
@@ -78,14 +78,14 @@ service cloud.firestore {
 
     match /doctors/{doctorId} {
       // Everyone on staff can see doctors for booking
-      allow get, list: if isSignedIn();
+      allow get, list: if isAnyAdmin();
       // Only Super Admin can manage the master list of doctors
       allow create, update, delete: if isSuperAdmin();
     }
 
     match /treatments/{treatmentId} {
       // Everyone on staff can see treatments for booking
-      allow get, list: if isSignedIn();
+      allow get, list: if isAnyAdmin();
       // Only Super Admin can manage the master list of treatments
       allow create, update, delete: if isSuperAdmin();
     }
