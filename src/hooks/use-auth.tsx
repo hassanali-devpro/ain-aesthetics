@@ -2,7 +2,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User as AppUser, Role } from '@/lib/types';
+import { AppUser, Role } from '@/lib/types';
 import { useAuth as useFirebaseInstance, useFirestore } from '@/firebase';
 import { 
   onAuthStateChanged, 
@@ -42,15 +42,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           
           let role: Role = 'admin';
 
-          // 1. Primary Bootstrapper logic
           if (firebaseUser.email === MAIN_SUPER_ADMIN_EMAIL) {
             role = 'superadmin';
           } 
-          // 2. Check for existing role in their profile
           else if (userDoc.exists()) {
             role = (userDoc.data().role as Role) || 'admin';
           }
-          // 3. New user: check for pre-authorization
           else {
              const preAuthQuery = query(
                collection(db, 'users'), 
@@ -63,8 +60,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                if (!preAuthSnap.empty) {
                  const preAuthDoc = preAuthSnap.docs[0];
                  role = preAuthDoc.data().role as Role;
-                 
-                 // Clean up the placeholder/invitation record
                  await deleteDoc(preAuthDoc.ref);
                }
              } catch (e: any) {
@@ -78,7 +73,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role: role,
           };
 
-          // Synchronize/Create user profile in Firestore
           if (!userDoc.exists() || userDoc.data()?.role !== role) {
             await setDoc(userDocRef, {
               ...userData,
@@ -108,15 +102,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [auth, db]);
 
   const login = async (email: string, password: string) => {
-    // Set persistence to SESSION so user logs out when tab/window is closed
     await setPersistence(auth, browserSessionPersistence);
     
     try {
       await signInWithEmailAndPassword(auth, email, password);
     } catch (error: any) {
-      // Auto-signup for new users in this clinic scenario
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+      // Better error detection for auto-signup
+      if (error.code === 'auth/user-not-found') {
         await createUserWithEmailAndPassword(auth, email, password);
+      } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+        // In some Firebase versions, invalid-credential is ambiguous.
+        // We try to create the user; if it fails with 'email-already-in-use', 
+        // we know it was just an incorrect password for an existing account.
+        try {
+          await createUserWithEmailAndPassword(auth, email, password);
+        } catch (createError: any) {
+          if (createError.code === 'auth/email-already-in-use') {
+             // Map back to a password error for the UI
+             throw new Error('auth/wrong-password');
+          }
+          throw createError;
+        }
       } else {
         throw error;
       }

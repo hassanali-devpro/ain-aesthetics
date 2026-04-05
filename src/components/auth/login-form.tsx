@@ -18,6 +18,21 @@ export function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
 
+  const getFriendlyErrorMessage = (error: any) => {
+    const code = error.code || error.message || "";
+    
+    if (code.includes('auth/invalid-email')) return "Please enter a valid work email address.";
+    if (code.includes('auth/user-disabled')) return "This account has been disabled. Please contact the administrator.";
+    if (code.includes('auth/wrong-password')) return "Incorrect password. Please try again.";
+    if (code.includes('auth/invalid-credential')) return "Invalid email or password.";
+    if (code.includes('auth/weak-password')) return "Password is too weak. Please use at least 6 characters.";
+    if (code.includes('auth/email-already-in-use')) return "This email is already registered. Try logging in with your password.";
+    if (code.includes('auth/too-many-requests')) return "Too many failed attempts. Access has been temporarily restricted for security.";
+    if (code.includes('auth/operation-not-allowed')) return "Email/Password sign-in is not enabled for this portal.";
+    
+    return "Authentication failed. Please verify your credentials or contact clinic IT.";
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
@@ -28,13 +43,12 @@ export function LoginForm() {
         title: "Logged in successfully",
         description: `Welcome back to your workspace!`,
       });
-      // Redirect handled by the page component, but just in case:
       router.push('/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Authentication Failed",
-        description: error.message || "Invalid credentials. Please try again.",
+        title: "Access Denied",
+        description: getFriendlyErrorMessage(error),
       });
     } finally {
       setIsLoggingIn(false);
