@@ -19,10 +19,14 @@ import { medicalHistoryAssistant } from '@/ai/flows/medical-history-assistant-fl
 import { Loader2, Calendar, Phone, User as UserIcon, Sparkles, MessageCircle } from 'lucide-react';
 
 // Static time slots to avoid re-calculation during render
+// Expanded to full 24 hours at 30-minute intervals
 const TIME_SLOTS = [
-  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
-  "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"
+  "00:00", "00:30", "01:00", "01:30", "02:00", "02:30", "03:00", "03:30",
+  "04:00", "04:30", "05:00", "05:30", "06:00", "06:30", "07:00", "07:30",
+  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
+  "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
+  "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00", "23:30"
 ];
 
 export function AppointmentBooking({ 
@@ -129,7 +133,7 @@ export function AppointmentBooking({
             <Calendar className="w-5 h-5 text-primary" />
             Book New Appointment
           </CardTitle>
-          <CardDescription>Fill in patient and treatment details below</CardDescription>
+          <CardTitle className="text-sm font-normal text-muted-foreground">Full 24-hour availability enabled</CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -151,12 +155,12 @@ export function AppointmentBooking({
                 <Input className="rounded-xl h-11" type="date" value={form.date} onChange={e => setForm(prev => ({...prev, date: e.target.value}))} required />
               </div>
               <div className="space-y-2">
-                <Label className="font-semibold">Appointment Time</Label>
+                <Label className="font-semibold">Appointment Time (24h)</Label>
                 <Select value={form.time} onValueChange={val => setForm(prev => ({...prev, time: val}))}>
                   <SelectTrigger className="rounded-xl h-11">
                     <SelectValue placeholder="Select Slot" />
                   </SelectTrigger>
-                  <SelectContent className="max-h-[250px]">
+                  <SelectContent className="max-h-[300px]">
                     {TIME_SLOTS.map(slot => (
                       <SelectItem key={slot} value={slot}>{slot}</SelectItem>
                     ))}
