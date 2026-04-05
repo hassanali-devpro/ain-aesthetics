@@ -279,12 +279,14 @@ export default function StaffLandingPage() {
               </div>
               <span className="font-bold text-foreground">Ain Aesthetics System</span>
             </div>
-            <p className="text-sm text-muted-foreground font-medium">
+            <p className="text-sm text-muted-foreground font-medium text-center">
               © {new Date().getFullYear()} Hospital Operations Portal. Authorized access only.
             </p>
-            <div className="flex gap-8">
+            <div className="flex gap-8 items-center">
               <Link className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="/login">Staff Login</Link>
-              <Link className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="#">System Status</Link>
+              <span className="text-sm font-medium text-muted-foreground">
+                Powered by <Link className="hover:text-primary transition-colors underline underline-offset-4 font-bold" href="https://asfahanarif.vercel.app" target="_blank" rel="noopener noreferrer">AxN</Link>
+              </span>
             </div>
           </div>
         </div>
