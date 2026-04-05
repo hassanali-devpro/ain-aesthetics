@@ -1,4 +1,3 @@
-
 {
   "placeholderImages": [
     {
@@ -28,7 +27,7 @@
     {
       "id": "doctor-consultation",
       "description": "Professional doctor consulting with a patient",
-      "imageUrl": "https://picsum.photos/seed/doctor-consult/800/600",
+      "imageUrl": "https://images.pexels.com/photos/7108396/pexels-photo-7108396.jpeg",
       "imageHint": "medical consultation"
     }
   ]
