@@ -85,7 +85,7 @@ export default function StaffLandingPage() {
               <div className="relative aspect-[4/5] lg:aspect-square animate-in fade-in slide-in-from-right-8 duration-1000">
                 <div className="absolute -inset-4 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-[3rem] blur-2xl -z-10" />
                 {heroImage && (
-                  <div className="h-full w-full rounded-[2.5rem] overflow-hidden shadow-2xl border-8 border-white">
+                  <div className="h-full w-full rounded-[2.5rem] overflow-hidden shadow-2xl border-8 border-white relative">
                     <Image
                       alt="Modern Clinic"
                       className="object-cover hover:scale-105 transition-transform duration-700"
@@ -166,7 +166,7 @@ export default function StaffLandingPage() {
           </div>
         </section>
 
-        {/* New Clinical Environment Section */}
+        {/* Clinical Environment Section */}
         <section className="w-full py-24 bg-white overflow-hidden">
           <div className="container px-6 mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-16">
