@@ -13,13 +13,15 @@ import {
   Users,
   LayoutDashboard,
   ClipboardList,
-  Sparkles
+  Sparkles,
+  Stethoscope
 } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function StaffLandingPage() {
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-clinic');
   const lobbyImage = PlaceHolderImages.find(img => img.id === 'clinic-lobby');
+  const clinicalImage = PlaceHolderImages.find(img => img.id === 'doctor-consultation');
 
   return (
     <div className="flex flex-col min-h-screen bg-background selection:bg-primary/20">
@@ -160,6 +162,61 @@ export default function StaffLandingPage() {
                   </p>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* New Clinical Environment Section */}
+        <section className="w-full py-24 bg-white overflow-hidden">
+          <div className="container px-6 mx-auto">
+            <div className="flex flex-col lg:flex-row items-center gap-16">
+              <div className="lg:w-1/2 space-y-8 animate-in fade-in slide-in-from-left-8 duration-1000">
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-2 text-primary font-bold tracking-wider uppercase text-sm">
+                    <Stethoscope className="w-5 h-5" /> Professional Excellence
+                  </div>
+                  <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground">
+                    A Clinical Environment Built for Your Success
+                  </h2>
+                  <p className="text-lg text-muted-foreground font-medium leading-relaxed">
+                    We provide our medical practitioners with the tools and space needed to deliver world-class aesthetic treatments. Our portal bridges the gap between patient needs and clinical precision.
+                  </p>
+                </div>
+                <div className="space-y-6">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-primary/5 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-6 h-6 text-primary" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-lg">Integrated Diagnostics</h4>
+                      <p className="text-muted-foreground">Seamless access to patient history and AI-driven diagnostic assistance.</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-accent/5 flex items-center justify-center shrink-0">
+                      <Users className="w-6 h-6 text-accent" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-lg">Patient-Centric Care</h4>
+                      <p className="text-muted-foreground">Focus more on results and less on paperwork with our optimized workflows.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:w-1/2 relative">
+                <div className="absolute -inset-4 bg-primary/10 rounded-[3rem] blur-3xl -z-10" />
+                {clinicalImage && (
+                  <div className="rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white aspect-[4/3] relative">
+                    <Image
+                      src={clinicalImage.imageUrl}
+                      alt="Clinical Consultation"
+                      fill
+                      className="object-cover"
+                      data-ai-hint="medical consultation"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>
