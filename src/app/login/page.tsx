@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoginForm } from '@/components/auth/login-form';
 import { useAuth } from '@/hooks/use-auth';
-import { Heart } from 'lucide-react';
+import { Heart, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
@@ -18,7 +18,16 @@ export default function LoginPage() {
     }
   }, [user, isLoading, router]);
 
-  if (isLoading) return null;
+  // If we are loading OR we already have a user (and are about to redirect), 
+  // show a loader instead of the login form to prevent flickering.
+  if (isLoading || user) {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <p className="text-muted-foreground font-medium animate-pulse">Accessing portal...</p>
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-white to-secondary/30 p-4">
