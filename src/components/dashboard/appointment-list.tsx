@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Appointment, Doctor, Treatment } from '@/lib/types';
-import { Search, Filter, Edit, Trash2, CheckCircle, Printer } from 'lucide-react';
+import { Search, Filter, Edit, Trash2, CheckCircle, Printer, ArrowUpDown } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 
@@ -32,14 +32,21 @@ export function AppointmentList({
   const db = useFirestore();
   const [filter, setFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
 
-  const filteredAppointments = (appointments || []).filter(app => {
-    const searchStr = `${app.patientName} ${app.phone} ${app.doctorName} ${app.treatmentName} ${app.id}`.toLowerCase();
-    const matchesSearch = searchStr.includes(filter.toLowerCase());
-    const matchesDate = !dateFilter || app.dateTime.includes(dateFilter);
-    return matchesSearch && matchesDate;
-  });
+  const filteredAppointments = (appointments || [])
+    .filter(app => {
+      const searchStr = `${app.patientName} ${app.phone} ${app.doctorName} ${app.treatmentName} ${app.id}`.toLowerCase();
+      const matchesSearch = searchStr.includes(filter.toLowerCase());
+      const matchesDate = !dateFilter || app.dateTime.includes(dateFilter);
+      return matchesSearch && matchesDate;
+    })
+    .sort((a, b) => {
+      const timeA = new Date(a.createdAt || 0).getTime();
+      const timeB = new Date(b.createdAt || 0).getTime();
+      return sortOrder === 'newest' ? timeB - timeA : timeA - timeB;
+    });
 
   const handlePrint = (app: Appointment) => {
     const printWindow = window.open('', '_blank');
@@ -95,7 +102,6 @@ export function AppointmentList({
   const handleUpdate = () => {
     if (!editingAppointment) return;
     
-    // Find treatment for updated cost logic
     const treatment = treatments.find(t => t.id === editingAppointment.treatmentId);
     const doctor = doctors.find(d => d.id === editingAppointment.doctorId);
     
@@ -117,7 +123,7 @@ export function AppointmentList({
       <Card className="shadow-sm border-none rounded-xl">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
-            <Filter className="w-5 h-5" /> Filters
+            <Filter className="w-5 h-5" /> Filters & Sorting
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -125,7 +131,7 @@ export function AppointmentList({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
-                className="pl-10 rounded-xl" 
+                className="pl-10 rounded-xl h-11" 
                 placeholder="Search by name, phone, doctor..." 
                 value={filter}
                 onChange={e => setFilter(e.target.value)}
@@ -133,10 +139,22 @@ export function AppointmentList({
             </div>
             <Input 
               type="date" 
-              className="rounded-xl" 
+              className="rounded-xl h-11" 
               value={dateFilter}
               onChange={e => setDateFilter(e.target.value)}
             />
+            <div className="flex items-center gap-2">
+              <ArrowUpDown className="w-4 h-4 text-muted-foreground shrink-0" />
+              <Select value={sortOrder} onValueChange={(val: 'newest' | 'oldest') => setSortOrder(val)}>
+                <SelectTrigger className="rounded-xl h-11">
+                  <SelectValue placeholder="Sort Order" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="oldest">Oldest First</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -196,7 +214,7 @@ export function AppointmentList({
                           </Button>
                         </DialogTrigger>
                         {editingAppointment && (
-                          <DialogContent className="max-w-sm rounded-2xl p-6 sm:p-8">
+                          <DialogContent className="rounded-2xl p-6 sm:p-8 max-w-sm">
                             <DialogHeader className="mb-4">
                               <DialogTitle className="text-xl font-bold">Edit Appointment</DialogTitle>
                               <p className="text-xs text-muted-foreground font-mono">ID: {editingAppointment.id}</p>
