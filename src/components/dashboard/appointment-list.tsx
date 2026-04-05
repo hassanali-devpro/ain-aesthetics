@@ -184,22 +184,22 @@ export function AppointmentList({
                           </Button>
                         </DialogTrigger>
                         {editingAppointment && (
-                          <DialogContent className="max-w-md rounded-2xl p-8 sm:p-10">
-                            <DialogHeader className="mb-4">
+                          <DialogContent className="max-w-md rounded-2xl p-10 sm:p-12">
+                            <DialogHeader className="mb-6">
                               <DialogTitle className="text-2xl font-bold">Edit Appointment</DialogTitle>
                               <p className="text-sm text-muted-foreground font-mono">ID: {editingAppointment.id}</p>
                             </DialogHeader>
-                            <div className="grid gap-6 py-2">
-                              <div className="space-y-2">
+                            <div className="grid gap-8 py-4">
+                              <div className="space-y-3">
                                 <Label className="font-semibold">Patient Name</Label>
                                 <Input className="rounded-xl h-11" value={editingAppointment.patientName} onChange={e => setEditingAppointment({...editingAppointment, patientName: e.target.value})} />
                               </div>
-                              <div className="space-y-2">
+                              <div className="space-y-3">
                                 <Label className="font-semibold">Phone</Label>
                                 <Input className="rounded-xl h-11" value={editingAppointment.phone} onChange={e => setEditingAppointment({...editingAppointment, phone: e.target.value})} />
                               </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div className="space-y-3">
                                   <Label className="font-semibold">Doctor</Label>
                                   <Select value={editingAppointment.doctorId} onValueChange={val => setEditingAppointment({...editingAppointment, doctorId: val})}>
                                     <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Doctor" /></SelectTrigger>
@@ -208,7 +208,7 @@ export function AppointmentList({
                                     </SelectContent>
                                   </Select>
                                 </div>
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                   <Label className="font-semibold">Treatment</Label>
                                   <Select value={editingAppointment.treatmentId} onValueChange={val => setEditingAppointment({...editingAppointment, treatmentId: val})}>
                                     <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Treatment" /></SelectTrigger>
@@ -218,12 +218,12 @@ export function AppointmentList({
                                   </Select>
                                 </div>
                               </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div className="space-y-3">
                                   <Label className="font-semibold">Discount (PKR)</Label>
                                   <Input className="rounded-xl h-11" type="number" value={editingAppointment.discount} onChange={e => setEditingAppointment({...editingAppointment, discount: parseFloat(e.target.value) || 0})} />
                                 </div>
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                   <Label className="font-semibold">Status</Label>
                                   <Select value={editingAppointment.status} onValueChange={val => setEditingAppointment({...editingAppointment, status: val as 'Pending' | 'Done'})}>
                                     <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
@@ -235,7 +235,7 @@ export function AppointmentList({
                                 </div>
                               </div>
                             </div>
-                            <DialogFooter className="mt-8 flex gap-3">
+                            <DialogFooter className="mt-10 flex gap-4">
                               <Button variant="outline" className="rounded-xl h-11 flex-1 font-semibold" onClick={() => setEditingAppointment(null)}>Cancel</Button>
                               <Button className="rounded-xl h-11 flex-1 font-bold shadow-lg shadow-primary/20" onClick={handleUpdate}>Save Changes</Button>
                             </DialogFooter>
