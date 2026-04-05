@@ -44,7 +44,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import { User, Role } from '@/lib/types';
-import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2 } from 'lucide-react';
+import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2, UserCheck, UserPlus } from 'lucide-react';
 
 export function UserManagement() {
   const db = useFirestore();
@@ -70,11 +70,20 @@ export function UserManagement() {
     deleteDocumentNonBlocking(doc(db, 'users', userId));
     toast({ 
       title: "Staff Member Deleted", 
-      description: `Access profile for ${email} has been removed from Firestore.` 
+      description: `Access profile for ${email} has been removed.` 
     });
   };
 
-  const handlePasswordReset = async (email: string) => {
+  const handlePasswordReset = async (email: string, isPreAuthorized: boolean) => {
+    if (isPreAuthorized) {
+      toast({
+        variant: "destructive",
+        title: "User Not Registered",
+        description: "This staff member has been invited but hasn't created an account yet. They must sign up first before their password can be reset.",
+      });
+      return;
+    }
+
     setIsResetting(email);
     try {
       await sendPasswordReset(email);
@@ -83,10 +92,15 @@ export function UserManagement() {
         description: `A password reset link has been sent to ${email}.` 
       });
     } catch (error: any) {
+      console.error("Reset error:", error);
+      let message = "Ensure the user has an active account.";
+      if (error.code === 'auth/user-not-found') {
+        message = "No account found for this email. Ask them to sign up first.";
+      }
       toast({ 
         variant: "destructive", 
         title: "Reset Failed", 
-        description: error.message || "Ensure the user has an active account." 
+        description: error.message || message 
       });
     } finally {
       setIsResetting(null);
@@ -99,6 +113,12 @@ export function UserManagement() {
       return;
     }
     
+    // Check if user already exists
+    if (users.some(u => u.email.toLowerCase() === newAdminEmail.toLowerCase())) {
+      toast({ variant: "destructive", title: "Already Exists", description: "This user is already in the system." });
+      return;
+    }
+
     const userId = `pre-auth-${Math.random().toString(36).substr(2, 9)}`;
     setDocumentNonBlocking(doc(db, 'users', userId), {
       email: newAdminEmail,
@@ -141,6 +161,7 @@ export function UserManagement() {
                 <TableHeader className="bg-muted/30">
                   <TableRow>
                     <TableHead>Staff Member</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Account Actions</TableHead>
                     <TableHead className="text-right">Manage Role</TableHead>
@@ -148,9 +169,9 @@ export function UserManagement() {
                 </TableHeader>
                 <TableBody>
                   {isLoading ? (
-                    <TableRow><TableCell colSpan={4} className="text-center py-10">Loading staff...</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-10">Loading staff...</TableCell></TableRow>
                   ) : filteredUsers.length === 0 ? (
-                    <TableRow><TableCell colSpan={4} className="text-center py-10 text-muted-foreground">No staff members found.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No staff members found.</TableCell></TableRow>
                   ) : (
                     filteredUsers.map(u => (
                       <TableRow key={u.id}>
@@ -159,6 +180,17 @@ export function UserManagement() {
                             <span className="font-semibold text-sm">{u.email}</span>
                             <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-tighter">UID: {u.id}</span>
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          {u.isPreAuthorized ? (
+                            <Badge variant="outline" className="gap-1 px-2 py-0.5 border-amber-200 text-amber-700 bg-amber-50">
+                              <UserPlus className="w-3 h-3" /> Invited
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="gap-1 px-2 py-0.5 border-green-200 text-green-700 bg-green-50">
+                              <UserCheck className="w-3 h-3" /> Active
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge variant={u.role === 'superadmin' ? 'default' : 'secondary'} className="capitalize">
@@ -171,8 +203,9 @@ export function UserManagement() {
                               variant="ghost" 
                               size="sm" 
                               className="h-8 px-2 text-xs gap-2"
-                              onClick={() => handlePasswordReset(u.email)}
+                              onClick={() => handlePasswordReset(u.email, !!u.isPreAuthorized)}
                               disabled={isResetting === u.email}
+                              title={u.isPreAuthorized ? "Cannot reset until user signs up" : "Send reset link"}
                             >
                               {isResetting === u.email ? <Loader2 className="w-3 h-3 animate-spin" /> : <KeyRound className="w-3 h-3 text-muted-foreground" />}
                               Reset Password
@@ -257,7 +290,7 @@ export function UserManagement() {
                 Grant Pre-Authorization
               </Button>
               <div className="p-3 rounded-lg bg-muted/50 border text-[10px] text-muted-foreground leading-tight italic">
-                Note: After pre-authorization, tell the staff member to sign up at the login page.
+                Note: After pre-authorization, the user must register with this exact email to receive Admin permissions. Password reset only works for active accounts.
               </div>
             </CardContent>
           </Card>

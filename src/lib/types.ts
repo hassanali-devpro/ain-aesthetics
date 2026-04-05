@@ -4,6 +4,7 @@ export interface User {
   id: string;
   email: string;
   role: Role;
+  isPreAuthorized?: boolean;
 }
 
 export interface Doctor {
