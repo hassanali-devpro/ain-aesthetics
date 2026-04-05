@@ -1,9 +1,8 @@
-
 "use client"
 
 import { useState, useMemo } from 'react';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -99,8 +98,8 @@ export function AppointmentBooking({
       createdAt: new Date().toISOString(),
     };
 
-    // Save to Firestore
-    addDocumentNonBlocking(collection(db, 'appointments'), appointment);
+    // Save to Firestore using setDoc to ensure ID matches
+    setDocumentNonBlocking(doc(db, 'appointments', appId), appointment, { merge: true });
     
     // WhatsApp Integration
     const message = `Dear ${appointment.patientName}, your appointment is confirmed on ${form.date} at ${form.time} with Dr. ${appointment.doctorName} for ${appointment.treatmentName}.`;

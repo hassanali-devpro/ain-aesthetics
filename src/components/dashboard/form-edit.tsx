@@ -1,9 +1,8 @@
-
 "use client"
 
 import { useState } from 'react';
-import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -28,7 +27,8 @@ export function FormEdit({
   const addDoctor = () => {
     if (!newDoctor.trim()) return;
     const id = Math.random().toString(36).substr(2, 9);
-    addDocumentNonBlocking(collection(db, 'doctors'), { id, name: newDoctor });
+    // Use setDocumentNonBlocking with specific ID to align with security rules
+    setDocumentNonBlocking(doc(db, 'doctors', id), { id, name: newDoctor }, { merge: true });
     setNewDoctor('');
     toast({ title: "Doctor added" });
   };
@@ -41,11 +41,12 @@ export function FormEdit({
   const addTreatment = () => {
     if (!newTreatment.name.trim() || !newTreatment.cost) return;
     const id = Math.random().toString(36).substr(2, 9);
-    addDocumentNonBlocking(collection(db, 'treatments'), { 
+    // Use setDocumentNonBlocking with specific ID to align with security rules
+    setDocumentNonBlocking(doc(db, 'treatments', id), { 
       id, 
       name: newTreatment.name, 
       cost: parseFloat(newTreatment.cost) 
-    });
+    }, { merge: true });
     setNewTreatment({ name: '', cost: '' });
     toast({ title: "Treatment added" });
   };

@@ -15,16 +15,6 @@ service cloud.firestore {
      * - /doctors/{doctorId}: Master list of medical practitioners.
      * - /treatments/{treatmentId}: Catalog of clinical services and standard pricing.
      * - /appointments/{appointmentId}: Transactional data for patient visits.
-     * 
-     * Key Security Decisions:
-     * 1. DBAC (Database Access Control): User permissions are determined by fetching the 'role' field 
-     *    from the user's document via get() calls.
-     * 2. Public-Auth Read: Master data (Doctors and Treatments) is visible to all signed-in users 
-     *    to populate application UI elements like dropdowns.
-     * 3. Operational Integrity: The 'admin' and 'superadmin' roles are the primary actors for data 
-     *    creation and modifications across doctors, treatments, and appointments.
-     * 4. Reporting Access: The 'superadmin' role has full access to appointments, enabling both 
-     *    financial analysis and operational management.
      */
 
     // --- Helper Functions ---
@@ -34,9 +24,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    /** Retrieves the role of the currently authenticated user. */
+    /** Retrieves the role of the currently authenticated user. Handles missing docs gracefully. */
     function getRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userPath) ? get(userPath).data.role : 'none';
     }
 
     /** Checks if the user has the 'admin' role. */
@@ -59,7 +50,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** Checks if the document exists and the user is the owner. Used for updates/deletes. */
+    /** Checks if the document exists and the user is the owner. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
@@ -67,7 +58,7 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     /**
-     * @description Rules for the User collection. Allows users to manage their own profiles and admins to view them.
+     * @description Rules for the User collection.
      */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAnyAdmin();
@@ -78,7 +69,7 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the Doctor collection. Publicly readable for all users; writable by admins and superadmins.
+     * @description Rules for the Doctor collection.
      */
     match /doctors/{doctorId} {
       allow get, list: if isSignedIn();
@@ -88,7 +79,7 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the Treatment collection. Publicly readable for all users; writable by admins and superadmins.
+     * @description Rules for the Treatment collection.
      */
     match /treatments/{treatmentId} {
       allow get, list: if isSignedIn();
@@ -98,7 +89,7 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the Appointment collection. Admins and Super Admins have full access.
+     * @description Rules for the Appointment collection.
      */
     match /appointments/{appointmentId} {
       allow get, list: if isAnyAdmin();
