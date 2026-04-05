@@ -3,15 +3,33 @@
   "placeholderImages": [
     {
       "id": "hero-clinic",
-      "description": "Modern aesthetic clinic interior",
-      "imageUrl": "https://picsum.photos/seed/clinic1/1200/600",
+      "description": "Modern aesthetic clinic interior with soft lighting",
+      "imageUrl": "https://picsum.photos/seed/clinic-hero/1200/800",
       "imageHint": "aesthetic clinic"
     },
     {
       "id": "treatment-facial",
-      "description": "Patient receiving facial treatment",
-      "imageUrl": "https://picsum.photos/seed/facial/600/400",
+      "description": "Close up of a professional facial treatment",
+      "imageUrl": "https://picsum.photos/seed/facial-care/600/400",
       "imageHint": "facial treatment"
+    },
+    {
+      "id": "treatment-laser",
+      "description": "Advanced laser skin treatment procedure",
+      "imageUrl": "https://picsum.photos/seed/laser-skin/600/400",
+      "imageHint": "laser treatment"
+    },
+    {
+      "id": "clinic-lobby",
+      "description": "Elegant clinic waiting area with premium decor",
+      "imageUrl": "https://picsum.photos/seed/clinic-lobby/800/600",
+      "imageHint": "luxury interior"
+    },
+    {
+      "id": "doctor-consultation",
+      "description": "Professional doctor consulting with a patient",
+      "imageUrl": "https://picsum.photos/seed/doctor-consult/800/600",
+      "imageHint": "medical consultation"
     }
   ]
 }
