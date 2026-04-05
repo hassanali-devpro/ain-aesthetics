@@ -9,7 +9,7 @@ import {
   signOut,
   createUserWithEmailAndPassword
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 
 interface AuthContextType {
   user: AppUser | null;
@@ -40,13 +40,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role = 'superadmin';
           } 
           // 2. Pre-authorization check (if userDoc doesn't exist yet)
+          // This "absorbs" the invited status into the new UID-based record
           else if (!userDoc.exists()) {
-             const preAuthQuery = query(collection(db, 'users'), where('email', '==', firebaseUser.email), where('isPreAuthorized', '==', true));
+             const preAuthQuery = query(
+               collection(db, 'users'), 
+               where('email', '==', firebaseUser.email), 
+               where('isPreAuthorized', '==', true)
+             );
              const preAuthSnap = await getDocs(preAuthQuery);
              if (!preAuthSnap.empty) {
-               role = preAuthSnap.docs[0].data().role as Role;
-               // Clean up pre-auth doc if it had a different ID
-               // Actually, we'll just write the new one with the correct UID
+               const preAuthDoc = preAuthSnap.docs[0];
+               role = preAuthDoc.data().role as Role;
+               
+               // Delete the temporary placeholder document to keep the directory clean
+               // Security rules allow this if email matches
+               await deleteDoc(preAuthDoc.ref);
              }
           }
           // 3. Standard role lookup
@@ -60,9 +68,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role: role,
           };
 
-          // Synchronize role to Firestore if needed
+          // Synchronize role to Firestore if needed (e.g. on first login)
           if (!userDoc.exists() || userDoc.data().role !== role) {
-            await setDoc(userDocRef, userData, { merge: true });
+            await setDoc(userDocRef, {
+              ...userData,
+              isPreAuthorized: false // Ensure it's marked as active
+            }, { merge: true });
           }
 
           setUser(userData);
@@ -83,8 +94,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await signInWithEmailAndPassword(auth, email, password);
     } catch (error: any) {
+      // If user doesn't exist, we allow them to register if it's their first time
       if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-        // Simple registration for staff for MVP
         await createUserWithEmailAndPassword(auth, email, password);
       } else {
         throw error;

@@ -67,8 +67,13 @@ service cloud.firestore {
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
       );
       
-      // Only Super Admin can delete staff profiles
-      allow delete: if isSuperAdmin();
+      // Only Super Admin can delete staff profiles.
+      // Exception: Users can delete their own pre-authorization placeholder during UID merging.
+      allow delete: if isSuperAdmin() || (
+        isSignedIn() && 
+        resource.data.email == request.auth.token.email && 
+        resource.data.get('isPreAuthorized', false) == true
+      );
     }
 
     match /doctors/{doctorId} {

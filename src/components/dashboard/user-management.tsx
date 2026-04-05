@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -46,7 +45,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import { User, Role } from '@/lib/types';
-import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2, UserCheck, UserPlus } from 'lucide-react';
+import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2, UserCheck, UserPlus, Send } from 'lucide-react';
 
 export function UserManagement() {
   const db = useFirestore();
@@ -54,6 +53,7 @@ export function UserManagement() {
   const [search, setSearch] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [isResetting, setIsResetting] = useState<string | null>(null);
+  const [isInviting, setIsInviting] = useState(false);
 
   const usersQuery = useMemoFirebase(() => {
     if (!currentUser) return null;
@@ -85,8 +85,8 @@ export function UserManagement() {
     if (isPreAuthorized) {
       toast({
         variant: "destructive",
-        title: "User Not Registered",
-        description: "This staff member has been invited but hasn't created an account yet. They must sign up first before their password can be reset.",
+        title: "Account Not Found",
+        description: "This staff member hasn't created their account yet. They must sign up first before a password reset can be issued.",
       });
       return;
     }
@@ -99,10 +99,9 @@ export function UserManagement() {
         description: `A password reset link has been sent to ${email}.` 
       });
     } catch (error: any) {
-      console.error("Reset error:", error);
       let message = "Ensure the user has an active account.";
       if (error.code === 'auth/user-not-found') {
-        message = "No account found for this email. Ask them to sign up first.";
+        message = "No Firebase Auth account found for this email. Ask them to sign up first.";
       }
       toast({ 
         variant: "destructive", 
@@ -114,31 +113,47 @@ export function UserManagement() {
     }
   };
 
-  const preAuthorizeAdmin = () => {
+  const inviteStaff = async () => {
     if (!newAdminEmail.trim() || !newAdminEmail.includes('@')) {
       toast({ variant: "destructive", title: "Invalid Email" });
       return;
     }
     
-    // Check if user already exists
     if (users.some(u => u.email.toLowerCase() === newAdminEmail.toLowerCase())) {
-      toast({ variant: "destructive", title: "Already Exists", description: "This user is already in the system." });
+      toast({ variant: "destructive", title: "Already Exists", description: "This user is already in your directory." });
       return;
     }
 
-    const userId = `pre-auth-${Math.random().toString(36).substr(2, 9)}`;
-    setDocumentNonBlocking(doc(db, 'users', userId), {
-      email: newAdminEmail,
-      role: 'admin',
-      id: userId,
-      isPreAuthorized: true
-    }, { merge: true });
+    setIsInviting(true);
+    try {
+      // Create the pre-authorization placeholder
+      const tempId = `invited-${Math.random().toString(36).substr(2, 9)}`;
+      setDocumentNonBlocking(doc(db, 'users', tempId), {
+        email: newAdminEmail,
+        role: 'admin',
+        id: tempId,
+        isPreAuthorized: true
+      }, { merge: true });
 
-    setNewAdminEmail('');
-    toast({ 
-      title: "Admin Pre-authorized", 
-      description: `${newAdminEmail} will be an Admin upon their first registration.` 
-    });
+      // In a client-only app, we can't 'create' their Auth account for them,
+      // but we can try to send a reset email. If it fails, we inform the admin to tell them to sign up.
+      try {
+        await sendPasswordReset(newAdminEmail);
+        toast({ 
+          title: "Invitation Sent", 
+          description: `Placeholder created and reset email sent to ${newAdminEmail}.` 
+        });
+      } catch (authError) {
+        toast({ 
+          title: "Invited Successfully", 
+          description: `${newAdminEmail} is now authorized. Note: Since they don't have an account yet, they must 'Sign Up' first to activate.` 
+        });
+      }
+
+      setNewAdminEmail('');
+    } finally {
+      setIsInviting(false);
+    }
   };
 
   return (
@@ -150,7 +165,7 @@ export function UserManagement() {
               <UserCog className="w-5 h-5 text-primary" />
               Staff Directory
             </CardTitle>
-            <CardDescription>Manage roles, reset credentials, or remove staff access</CardDescription>
+            <CardDescription>Manage roles, monitor status, and control system access</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="mb-6 relative">
@@ -170,22 +185,24 @@ export function UserManagement() {
                     <TableHead>Staff Member</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Role</TableHead>
-                    <TableHead>Account Actions</TableHead>
-                    <TableHead className="text-right">Manage Role</TableHead>
+                    <TableHead>Actions</TableHead>
+                    <TableHead className="text-right">Set Permission</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isLoading ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-10">Loading staff...</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-10">Loading staff data...</TableCell></TableRow>
                   ) : filteredUsers.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No staff members found.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No records found matching your search.</TableCell></TableRow>
                   ) : (
                     filteredUsers.map(u => (
                       <TableRow key={u.id}>
                         <TableCell>
                           <div className="flex flex-col">
                             <span className="font-semibold text-sm">{u.email}</span>
-                            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-tighter">UID: {u.id}</span>
+                            <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-tighter">
+                              {u.isPreAuthorized ? "Placeholder" : `UID: ${u.id}`}
+                            </span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -212,10 +229,10 @@ export function UserManagement() {
                               className="h-8 px-2 text-xs gap-2"
                               onClick={() => handlePasswordReset(u.email, !!u.isPreAuthorized)}
                               disabled={isResetting === u.email}
-                              title={u.isPreAuthorized ? "Cannot reset until user signs up" : "Send reset link"}
+                              title={u.isPreAuthorized ? "User must register before password can be reset" : "Send reset link"}
                             >
                               {isResetting === u.email ? <Loader2 className="w-3 h-3 animate-spin" /> : <KeyRound className="w-3 h-3 text-muted-foreground" />}
-                              Reset Password
+                              Reset
                             </Button>
                             
                             {u.email !== 'hassanali.devpro@gmail.com' && (
@@ -227,18 +244,18 @@ export function UserManagement() {
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>Remove Staff Member?</AlertDialogTitle>
+                                    <AlertDialogTitle>Revoke Access?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      This will delete the access profile for <strong>{u.email}</strong>. They will no longer be able to access the dashboard.
+                                      This will permanently remove the staff profile for <strong>{u.email}</strong>. They will lose all dashboard privileges immediately.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogCancel>Keep Staff</AlertDialogCancel>
                                     <AlertDialogAction 
                                       onClick={() => handleDeleteUser(u.id, u.email)}
                                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                     >
-                                      Delete Profile
+                                      Confirm Deletion
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -271,44 +288,45 @@ export function UserManagement() {
         </Card>
 
         <div className="space-y-6">
-          <Card className="shadow-sm border-none rounded-xl overflow-hidden">
-            <CardHeader className="bg-primary/5">
+          <Card className="shadow-sm border-none rounded-xl overflow-hidden border-primary/20 bg-primary/5">
+            <CardHeader className="pb-4">
               <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary">
-                <Plus className="w-5 h-5" /> Invite Staff
+                <Send className="w-5 h-5" /> Quick Invite
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-6 space-y-4">
+            <CardContent className="space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Add an email to pre-assign the <strong>Admin</strong> role. 
+                Pre-authorize a new staff member. They will receive the <strong>Admin</strong> role automatically when they first register.
               </p>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Work Email</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Staff Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
-                    placeholder="staff@ainaesthetics.com" 
-                    className="pl-10 rounded-xl"
+                    placeholder="name@ainaesthetics.com" 
+                    className="pl-10 rounded-xl h-11 bg-white"
                     value={newAdminEmail}
                     onChange={e => setNewAdminEmail(e.target.value)}
                   />
                 </div>
               </div>
-              <Button onClick={preAuthorizeAdmin} className="w-full rounded-xl font-bold gap-2 shadow-lg shadow-primary/10">
-                Grant Pre-Authorization
+              <Button onClick={inviteStaff} disabled={isInviting} className="w-full rounded-xl font-bold gap-2 shadow-lg shadow-primary/10 h-11">
+                {isInviting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                Authorize Staff
               </Button>
-              <div className="p-3 rounded-lg bg-muted/50 border text-[10px] text-muted-foreground leading-tight italic">
-                Note: After pre-authorization, the user must register with this exact email to receive Admin permissions. Password reset only works for active accounts.
+              <div className="p-3 rounded-xl bg-white/50 border border-primary/10 text-[10px] text-muted-foreground leading-tight italic">
+                <strong>Next Step:</strong> Tell the new member to visit the login page and use the "Sign Up" flow with this exact email.
               </div>
             </CardContent>
           </Card>
 
-          <div className="p-6 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
-            <div className="flex items-center gap-2 text-accent">
-              <ShieldCheck className="w-5 h-5" />
-              <h4 className="font-bold text-sm">Security Policy</h4>
+          <div className="p-6 rounded-2xl bg-secondary/30 border border-border space-y-3">
+            <div className="flex items-center gap-2 text-foreground">
+              <ShieldCheck className="w-5 h-5 text-primary" />
+              <h4 className="font-bold text-sm">Access Control</h4>
             </div>
-            <p className="text-xs text-muted-foreground leading-relaxed italic">
-              Super Admins can manage the entire staff roster and financial data. Deleting a profile removes Firestore access immediately.
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Invitations use temporary placeholders. When the user registers, their real UID will merge with the invitation, moving them from "Invited" to "Active" status automatically.
             </p>
           </div>
         </div>
