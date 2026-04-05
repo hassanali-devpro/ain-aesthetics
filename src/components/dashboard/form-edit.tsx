@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -14,8 +15,8 @@ import { Plus, Trash2, Stethoscope, Scissors } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 export function FormEdit({ 
-  doctors, 
-  treatments 
+  doctors = [], 
+  treatments = [] 
 }: { 
   doctors: Doctor[], 
   treatments: Treatment[]
@@ -99,7 +100,7 @@ export function FormEdit({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {doctors.map(doctor => (
+                {(doctors || []).map(doctor => (
                   <TableRow key={doctor.id}>
                     <TableCell className="font-medium">{doctor.name}</TableCell>
                     <TableCell className="text-right">
@@ -158,7 +159,7 @@ export function FormEdit({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {treatments.map(treatment => (
+                {(treatments || []).map(treatment => (
                   <TableRow key={treatment.id}>
                     <TableCell className="font-medium">{treatment.name}</TableCell>
                     <TableCell>PKR {treatment.cost.toLocaleString()}</TableCell>

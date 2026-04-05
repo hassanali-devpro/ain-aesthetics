@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from 'react';
@@ -18,8 +19,8 @@ import { medicalHistoryAssistant } from '@/ai/flows/medical-history-assistant-fl
 import { Loader2, Calendar, Phone, User as UserIcon, Sparkles, MessageCircle } from 'lucide-react';
 
 export function AppointmentBooking({ 
-  doctors, 
-  treatments 
+  doctors = [], 
+  treatments = [] 
 }: { 
   doctors: Doctor[], 
   treatments: Treatment[]
@@ -41,8 +42,8 @@ export function AppointmentBooking({
   const [aiSuggestions, setAiSuggestions] = useState<{ questions: string[], conditions: string[] } | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
 
-  const selectedTreatment = useMemo(() => treatments.find(t => t.id === form.treatmentId), [form.treatmentId, treatments]);
-  const selectedDoctor = useMemo(() => doctors.find(d => d.id === form.doctorId), [form.doctorId, doctors]);
+  const selectedTreatment = useMemo(() => (treatments || []).find(t => t.id === form.treatmentId), [form.treatmentId, treatments]);
+  const selectedDoctor = useMemo(() => (doctors || []).find(d => d.id === form.doctorId), [form.doctorId, doctors]);
   
   const cost = selectedTreatment?.cost || 0;
   const finalCost = cost - (parseFloat(form.discount) || 0);
@@ -175,7 +176,7 @@ export function AppointmentBooking({
                     <SelectValue placeholder="Select Doctor" />
                   </SelectTrigger>
                   <SelectContent>
-                    {doctors.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                    {(doctors || []).map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -186,7 +187,7 @@ export function AppointmentBooking({
                     <SelectValue placeholder="Select Treatment" />
                   </SelectTrigger>
                   <SelectContent>
-                    {treatments.map(t => <SelectItem key={t.id} value={t.id}>{t.name} (PKR {t.cost})</SelectItem>)}
+                    {(treatments || []).map(t => <SelectItem key={t.id} value={t.id}>{t.name} (PKR {t.cost})</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

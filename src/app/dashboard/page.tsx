@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -39,13 +40,16 @@ export default function Dashboard() {
 
   // Firestore Data Subscriptions
   const doctorsQuery = useMemoFirebase(() => collection(db, 'doctors'), [db]);
-  const { data: doctors = [], isLoading: isDoctorsLoading } = useCollection(doctorsQuery);
+  const doctorsRes = useCollection(doctorsQuery);
+  const doctors = doctorsRes.data || [];
 
   const treatmentsQuery = useMemoFirebase(() => collection(db, 'treatments'), [db]);
-  const { data: treatments = [], isLoading: isTreatmentsLoading } = useCollection(treatmentsQuery);
+  const treatmentsRes = useCollection(treatmentsQuery);
+  const treatments = treatmentsRes.data || [];
 
   const appointmentsQuery = useMemoFirebase(() => collection(db, 'appointments'), [db]);
-  const { data: appointments = [], isLoading: isAppointmentsLoading } = useCollection(appointmentsQuery);
+  const appointmentsRes = useCollection(appointmentsQuery);
+  const appointments = appointmentsRes.data || [];
 
   useEffect(() => {
     if (!isAuthLoading && !user) {

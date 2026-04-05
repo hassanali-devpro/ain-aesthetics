@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { Search, Filter, Edit, Trash2, CheckCircle, Printer } from 'lucide-react
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 export function AppointmentList({ 
-  appointments, 
+  appointments = [], 
   onDelete, 
   onMarkDone 
 }: { 
@@ -22,7 +23,7 @@ export function AppointmentList({
   const [filter, setFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
 
-  const filteredAppointments = appointments.filter(app => {
+  const filteredAppointments = (appointments || []).filter(app => {
     const searchStr = `${app.patientName} ${app.phone} ${app.doctorName} ${app.treatmentName} ${app.id}`.toLowerCase();
     const matchesSearch = searchStr.includes(filter.toLowerCase());
     const matchesDate = !dateFilter || app.dateTime.includes(dateFilter);
