@@ -216,6 +216,8 @@ export default function Dashboard() {
             {activeTab === 'list' && (
               <AppointmentList 
                 appointments={appointments as any} 
+                doctors={doctors as any}
+                treatments={treatments as any}
                 onDelete={handleDeleteAppointment}
                 onMarkDone={handleMarkDone}
               />

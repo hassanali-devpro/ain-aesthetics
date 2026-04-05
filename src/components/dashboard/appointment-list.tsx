@@ -2,26 +2,38 @@
 "use client"
 
 import { useState } from 'react';
+import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Appointment } from '@/lib/types';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Appointment, Doctor, Treatment } from '@/lib/types';
 import { Search, Filter, Edit, Trash2, CheckCircle, Printer } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { toast } from '@/hooks/use-toast';
 
 export function AppointmentList({ 
   appointments = [], 
+  doctors = [],
+  treatments = [],
   onDelete, 
   onMarkDone 
 }: { 
   appointments: Appointment[], 
+  doctors: Doctor[],
+  treatments: Treatment[],
   onDelete: (id: string) => void,
   onMarkDone: (id: string) => void
 }) {
+  const db = useFirestore();
   const [filter, setFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
 
   const filteredAppointments = (appointments || []).filter(app => {
     const searchStr = `${app.patientName} ${app.phone} ${app.doctorName} ${app.treatmentName} ${app.id}`.toLowerCase();
@@ -69,6 +81,26 @@ export function AppointmentList({
     `);
     printWindow.document.close();
     printWindow.print();
+  };
+
+  const handleUpdate = () => {
+    if (!editingAppointment) return;
+    
+    // Find treatment for updated cost logic
+    const treatment = treatments.find(t => t.id === editingAppointment.treatmentId);
+    const doctor = doctors.find(d => d.id === editingAppointment.doctorId);
+    
+    const finalData = {
+      ...editingAppointment,
+      doctorName: doctor?.name || editingAppointment.doctorName,
+      treatmentName: treatment?.name || editingAppointment.treatmentName,
+      treatmentCost: treatment?.cost || editingAppointment.treatmentCost,
+      finalCost: (treatment?.cost || editingAppointment.treatmentCost) - editingAppointment.discount,
+    };
+
+    updateDocumentNonBlocking(doc(db, 'appointments', editingAppointment.id), finalData);
+    toast({ title: "Appointment Updated" });
+    setEditingAppointment(null);
   };
 
   return (
@@ -145,6 +177,70 @@ export function AppointmentList({
                       <Button variant="ghost" size="icon" onClick={() => handlePrint(app)} title="Print Receipt">
                         <Printer className="w-4 h-4 text-muted-foreground" />
                       </Button>
+                      
+                      <Dialog open={editingAppointment?.id === app.id} onOpenChange={(open) => !open && setEditingAppointment(null)}>
+                        <DialogTrigger asChild>
+                          <Button variant="ghost" size="icon" onClick={() => setEditingAppointment(app)} title="Edit">
+                            <Edit className="w-4 h-4 text-blue-600" />
+                          </Button>
+                        </DialogTrigger>
+                        {editingAppointment && (
+                          <DialogContent className="max-w-md rounded-2xl">
+                            <DialogHeader>
+                              <DialogTitle>Edit Appointment {editingAppointment.id}</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                              <div className="space-y-2">
+                                <Label>Patient Name</Label>
+                                <Input value={editingAppointment.patientName} onChange={e => setEditingAppointment({...editingAppointment, patientName: e.target.value})} />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Phone</Label>
+                                <Input value={editingAppointment.phone} onChange={e => setEditingAppointment({...editingAppointment, phone: e.target.value})} />
+                              </div>
+                              <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <Label>Doctor</Label>
+                                  <Select value={editingAppointment.doctorId} onValueChange={val => setEditingAppointment({...editingAppointment, doctorId: val})}>
+                                    <SelectTrigger><SelectValue placeholder="Select Doctor" /></SelectTrigger>
+                                    <SelectContent>
+                                      {doctors.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>Treatment</Label>
+                                  <Select value={editingAppointment.treatmentId} onValueChange={val => setEditingAppointment({...editingAppointment, treatmentId: val})}>
+                                    <SelectTrigger><SelectValue placeholder="Select Treatment" /></SelectTrigger>
+                                    <SelectContent>
+                                      {treatments.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Discount (PKR)</Label>
+                                <Input type="number" value={editingAppointment.discount} onChange={e => setEditingAppointment({...editingAppointment, discount: parseFloat(e.target.value) || 0})} />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Status</Label>
+                                <Select value={editingAppointment.status} onValueChange={val => setEditingAppointment({...editingAppointment, status: val as 'Pending' | 'Done'})}>
+                                  <SelectTrigger><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="Pending">Pending</SelectItem>
+                                    <SelectItem value="Done">Done</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button variant="outline" onClick={() => setEditingAppointment(null)}>Cancel</Button>
+                              <Button onClick={handleUpdate}>Save Changes</Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        )}
+                      </Dialog>
+
                       {app.status === 'Pending' && (
                         <Button variant="ghost" size="icon" onClick={() => onMarkDone(app.id)} title="Mark as Done">
                           <CheckCircle className="w-4 h-4 text-green-600" />
