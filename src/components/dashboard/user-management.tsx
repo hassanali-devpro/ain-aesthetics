@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -46,7 +45,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import { User, Role } from '@/lib/types';
-import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2, UserCheck, UserPlus, Send } from 'lucide-react';
+import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2, UserCheck, UserPlus, Send, Lock } from 'lucide-react';
+
+const MAIN_SUPER_ADMIN_EMAIL = 'hassanali.devpro@gmail.com';
 
 export function UserManagement() {
   const db = useFirestore();
@@ -55,6 +56,8 @@ export function UserManagement() {
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [isResetting, setIsResetting] = useState<string | null>(null);
   const [isInviting, setIsInviting] = useState(false);
+
+  const isMainSuperAdmin = currentUser?.email === MAIN_SUPER_ADMIN_EMAIL;
 
   const usersQuery = useMemoFirebase(() => {
     if (!currentUser) return null;
@@ -70,11 +73,13 @@ export function UserManagement() {
   );
 
   const handleRoleChange = (userId: string, newRole: Role) => {
+    if (!isMainSuperAdmin) return;
     updateDocumentNonBlocking(doc(db, 'users', userId), { role: newRole });
     toast({ title: "Role Updated", description: `User role changed to ${newRole}` });
   };
 
   const handleDeleteUser = (userId: string, email: string) => {
+    if (!isMainSuperAdmin) return;
     deleteDocumentNonBlocking(doc(db, 'users', userId));
     toast({ 
       title: "Staff Member Deleted", 
@@ -115,6 +120,11 @@ export function UserManagement() {
   };
 
   const inviteStaff = async () => {
+    if (!isMainSuperAdmin) {
+      toast({ variant: "destructive", title: "Permission Denied", description: "Only the main Super Admin can authorize staff." });
+      return;
+    }
+
     if (!newAdminEmail.trim() || !newAdminEmail.includes('@')) {
       toast({ variant: "destructive", title: "Invalid Email" });
       return;
@@ -127,7 +137,6 @@ export function UserManagement() {
 
     setIsInviting(true);
     try {
-      // Create the pre-authorization placeholder
       const tempId = `invited-${Math.random().toString(36).substr(2, 9)}`;
       setDocumentNonBlocking(doc(db, 'users', tempId), {
         email: newAdminEmail,
@@ -136,20 +145,10 @@ export function UserManagement() {
         isPreAuthorized: true
       }, { merge: true });
 
-      // In a client-only app, we can't 'create' their Auth account for them,
-      // but we can try to send a reset email. If it fails, we inform the admin to tell them to sign up.
-      try {
-        await sendPasswordReset(newAdminEmail);
-        toast({ 
-          title: "Invitation Sent", 
-          description: `Placeholder created and reset email sent to ${newAdminEmail}.` 
-        });
-      } catch (authError) {
-        toast({ 
-          title: "Invited Successfully", 
-          description: `${newAdminEmail} is now authorized. Note: Since they don't have an account yet, they must 'Sign Up' first to activate.` 
-        });
-      }
+      toast({ 
+        title: "Authorized Successfully", 
+        description: `${newAdminEmail} is now authorized to sign up as staff.` 
+      });
 
       setNewAdminEmail('');
     } finally {
@@ -159,6 +158,13 @@ export function UserManagement() {
 
   return (
     <div className="space-y-6">
+      {!isMainSuperAdmin && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-800 animate-in fade-in slide-in-from-top-2">
+          <Lock className="w-5 h-5 shrink-0" />
+          <p className="text-sm font-medium">Role management is restricted. Only the main Super Admin can authorize new staff or change roles.</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <Card className="lg:col-span-3 shadow-sm border-none rounded-xl overflow-hidden">
           <CardHeader className="bg-white/50 border-b">
@@ -230,13 +236,12 @@ export function UserManagement() {
                               className="h-8 px-2 text-xs gap-2"
                               onClick={() => handlePasswordReset(u.email, !!u.isPreAuthorized)}
                               disabled={isResetting === u.email}
-                              title={u.isPreAuthorized ? "User must register before password can be reset" : "Send reset link"}
                             >
                               {isResetting === u.email ? <Loader2 className="w-3 h-3 animate-spin" /> : <KeyRound className="w-3 h-3 text-muted-foreground" />}
                               Reset
                             </Button>
                             
-                            {u.email !== 'hassanali.devpro@gmail.com' && (
+                            {u.email !== MAIN_SUPER_ADMIN_EMAIL && isMainSuperAdmin && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/5">
@@ -247,7 +252,7 @@ export function UserManagement() {
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>Revoke Access?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      This will permanently remove the staff profile for <strong>{u.email}</strong>. They will lose all dashboard privileges immediately.
+                                      This will permanently remove the staff profile for <strong>{u.email}</strong>.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
@@ -268,7 +273,7 @@ export function UserManagement() {
                           <Select 
                             value={u.role} 
                             onValueChange={(val) => handleRoleChange(u.id, val as Role)}
-                            disabled={u.email === 'hassanali.devpro@gmail.com'}
+                            disabled={!isMainSuperAdmin || u.email === MAIN_SUPER_ADMIN_EMAIL}
                           >
                             <SelectTrigger className="w-[140px] ml-auto rounded-lg h-8">
                               <SelectValue />
@@ -289,7 +294,7 @@ export function UserManagement() {
         </Card>
 
         <div className="space-y-6">
-          <Card className="shadow-sm border-none rounded-xl overflow-hidden border-primary/20 bg-primary/5">
+          <Card className={`shadow-sm border-none rounded-xl overflow-hidden border-primary/20 bg-primary/5 ${!isMainSuperAdmin ? 'opacity-60 grayscale' : ''}`}>
             <CardHeader className="pb-4">
               <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary">
                 <Send className="w-5 h-5" /> Quick Invite
@@ -297,7 +302,7 @@ export function UserManagement() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Pre-authorize a new staff member. They will receive the <strong>Admin</strong> role automatically when they first register.
+                Authorize a new staff member. Only the main Super Admin can grant dashboard access.
               </p>
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Staff Email</Label>
@@ -308,26 +313,24 @@ export function UserManagement() {
                     className="pl-10 rounded-xl h-11 bg-white"
                     value={newAdminEmail}
                     onChange={e => setNewAdminEmail(e.target.value)}
+                    disabled={!isMainSuperAdmin}
                   />
                 </div>
               </div>
-              <Button onClick={inviteStaff} disabled={isInviting} className="w-full rounded-xl font-bold gap-2 shadow-lg shadow-primary/10 h-11">
+              <Button onClick={inviteStaff} disabled={isInviting || !isMainSuperAdmin} className="w-full rounded-xl font-bold gap-2 shadow-lg shadow-primary/10 h-11">
                 {isInviting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 Authorize Staff
               </Button>
-              <div className="p-3 rounded-xl bg-white/50 border border-primary/10 text-[10px] text-muted-foreground leading-tight italic">
-                <strong>Next Step:</strong> Tell the new member to visit the login page and use the "Sign Up" flow with this exact email.
-              </div>
             </CardContent>
           </Card>
 
           <div className="p-6 rounded-2xl bg-secondary/30 border border-border space-y-3">
             <div className="flex items-center gap-2 text-foreground">
               <ShieldCheck className="w-5 h-5 text-primary" />
-              <h4 className="font-bold text-sm">Access Control</h4>
+              <h4 className="font-bold text-sm">Main Super Admin</h4>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Invitations use temporary placeholders. When the user registers, their real UID will merge with the invitation, moving them from "Invited" to "Active" status automatically.
+              <strong>{MAIN_SUPER_ADMIN_EMAIL}</strong> is the only account authorized to manage user roles and revoke clinical access permissions.
             </p>
           </div>
         </div>

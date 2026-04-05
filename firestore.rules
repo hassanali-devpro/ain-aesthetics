@@ -7,7 +7,7 @@ service cloud.firestore {
      * 
      * Roles:
      * - admin: Operational staff. Can book and manage appointments.
-     * - superadmin: Clinic owner/manager. Full access to finances, user roles, and master data (doctors/treatments).
+     * - superadmin: Clinic owner/manager. Full access to finances, user roles, and master data.
      */
 
     // --- Helper Functions ---
@@ -18,8 +18,11 @@ service cloud.firestore {
 
     function getRole() {
       let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      // Use get().data.get() to safely handle missing fields
       return exists(userPath) ? get(userPath).data.get('role', 'none') : 'none';
+    }
+
+    function isMainSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'hassanali.devpro@gmail.com';
     }
 
     function isAdmin() {
@@ -27,7 +30,8 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && (getRole() == 'superadmin' || request.auth.token.email == 'hassanali.devpro@gmail.com');
+      let role = getRole();
+      return isSignedIn() && (role == 'superadmin' || request.auth.token.email == 'hassanali.devpro@gmail.com');
     }
 
     function isAnyAdmin() {
@@ -47,51 +51,36 @@ service cloud.firestore {
 
     match /users/{userId} {
       // Admins and Super Admins can see the staff directory. 
-      // Users can see their own profile.
       allow get, list: if isOwner(userId) || isAnyAdmin();
       
-      // Allow creation:
-      // 1. Super Admins can create docs (for pre-authorizing staff).
-      // 2. Users can create their own doc during signup.
-      allow create: if isSuperAdmin() || (
-        isOwner(userId) && (
-          request.resource.data.role == 'admin' || 
-          request.resource.data.email == 'hassanali.devpro@gmail.com'
-        )
+      // Only Main Super Admin can create new staff authorizations/profiles.
+      // Exception: Users can create their own doc during signup if it's the main email.
+      allow create: if isMainSuperAdmin() || (
+        isOwner(userId) && request.resource.data.email == 'hassanali.devpro@gmail.com'
       );
       
       // Users can update their own data EXCEPT for the role field.
-      // Only Super Admin can change existing roles.
-      allow update: if isSuperAdmin() || (
+      // ONLY the Main Super Admin can change existing roles.
+      allow update: if isMainSuperAdmin() || (
         isOwner(userId) && 
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
       );
       
-      // Only Super Admin can delete staff profiles.
-      // Exception: Users can delete their own pre-authorization placeholder during UID merging.
-      allow delete: if isSuperAdmin() || (
-        isSignedIn() && 
-        resource.data.email == request.auth.token.email && 
-        resource.data.get('isPreAuthorized', false) == true
-      );
+      // Only Main Super Admin can delete staff profiles.
+      allow delete: if isMainSuperAdmin();
     }
 
     match /doctors/{doctorId} {
-      // Everyone on staff can see doctors for booking
       allow get, list: if isAnyAdmin();
-      // Only Super Admin can manage the master list of doctors
       allow create, update, delete: if isSuperAdmin();
     }
 
     match /treatments/{treatmentId} {
-      // Everyone on staff can see treatments for booking
       allow get, list: if isAnyAdmin();
-      // Only Super Admin can manage the master list of treatments
       allow create, update, delete: if isSuperAdmin();
     }
 
     match /appointments/{appointmentId} {
-      // Both Admins and Super Admins manage the clinical schedule
       allow get, list, create, update, delete: if isAnyAdmin();
     }
   }
