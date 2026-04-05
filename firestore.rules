@@ -18,7 +18,8 @@ service cloud.firestore {
 
     function getRole() {
       let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(userPath) ? get(userPath).data.role : 'none';
+      // Use get().data.get() to safely handle missing fields
+      return exists(userPath) ? get(userPath).data.get('role', 'none') : 'none';
     }
 
     function isAdmin() {
@@ -30,7 +31,8 @@ service cloud.firestore {
     }
 
     function isAnyAdmin() {
-      return isAdmin() || isSuperAdmin();
+      let role = getRole();
+      return isSignedIn() && (role == 'admin' || role == 'superadmin');
     }
 
     function isOwner(userId) {
@@ -42,9 +44,26 @@ service cloud.firestore {
     match /users/{userId} {
       // Users can see their own profile. Super Admins can manage all users.
       allow get: if isOwner(userId) || isSuperAdmin();
-      allow list: if isSuperAdmin() || isOwner(userId);
-      // Only Super Admin can change roles or create pre-authorized user docs
-      allow create, update: if isSuperAdmin() || (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])));
+      
+      // Allow list for pre-authorization lookup: 
+      // Users can query to find their own pre-authorization by email.
+      // Super Admins can list everyone.
+      allow list: if isSuperAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email);
+      
+      // allow creation of their own doc. 
+      // Bootstrap superadmin email and default 'admin' role are allowed on initial creation.
+      allow create: if isOwner(userId) && (
+        request.resource.data.role == 'admin' || 
+        request.resource.data.email == 'hassanali.devpro@gmail.com'
+      );
+      
+      // Users can update their own data EXCEPT for the role field.
+      // Only Super Admin can change existing roles.
+      allow update: if isSuperAdmin() || (
+        isOwner(userId) && 
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+      );
+      
       allow delete: if false;
     }
 
