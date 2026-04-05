@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -7,7 +8,9 @@ import {
   onAuthStateChanged, 
   signInWithEmailAndPassword, 
   signOut,
-  createUserWithEmailAndPassword
+  createUserWithEmailAndPassword,
+  setPersistence,
+  browserSessionPersistence
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -66,8 +69,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                }
              } catch (e: any) {
                console.warn("Auth: Pre-authorization lookup failed", e);
-               // If listing users is blocked by rules, we default to admin role
-               // and the setDoc below will handle the profile creation if permitted.
              }
           }
 
@@ -107,6 +108,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [auth, db]);
 
   const login = async (email: string, password: string) => {
+    // Set persistence to SESSION so user logs out when tab/window is closed
+    await setPersistence(auth, browserSessionPersistence);
+    
     try {
       await signInWithEmailAndPassword(auth, email, password);
     } catch (error: any) {

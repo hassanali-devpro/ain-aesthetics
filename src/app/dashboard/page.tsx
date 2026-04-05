@@ -73,7 +73,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!isAuthLoading && !user) {
-      router.push('/');
+      router.push('/login');
     }
   }, [user, isAuthLoading, router]);
 
@@ -94,6 +94,11 @@ export default function Dashboard() {
   };
 
   const isSuperAdmin = user.role === 'superadmin';
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
 
   return (
     <SidebarProvider>
@@ -179,7 +184,7 @@ export default function Dashboard() {
             <Button 
               variant="ghost" 
               className="w-full justify-start rounded-xl h-11 text-muted-foreground hover:text-destructive hover:bg-destructive/5"
-              onClick={logout}
+              onClick={handleLogout}
             >
               <LogOut className="w-5 h-5 mr-3" />
               Logout
