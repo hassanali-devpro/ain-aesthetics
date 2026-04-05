@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -8,7 +9,8 @@ import {
   updateDocumentNonBlocking, 
   setDocumentNonBlocking,
   deleteDocumentNonBlocking,
-  sendPasswordReset
+  sendPasswordReset,
+  useUser
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -48,11 +50,16 @@ import { UserCog, Plus, Search, ShieldCheck, Mail, Trash2, KeyRound, Loader2, Us
 
 export function UserManagement() {
   const db = useFirestore();
+  const { user: currentUser } = useUser();
   const [search, setSearch] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [isResetting, setIsResetting] = useState<string | null>(null);
 
-  const usersQuery = useMemoFirebase(() => collection(db, 'users'), [db]);
+  const usersQuery = useMemoFirebase(() => {
+    if (!currentUser) return null;
+    return collection(db, 'users');
+  }, [db, currentUser]);
+  
   const { data: usersData, isLoading } = useCollection(usersQuery);
 
   const users = (usersData || []) as User[];

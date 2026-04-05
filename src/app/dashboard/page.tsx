@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -48,16 +49,25 @@ export default function Dashboard() {
   const db = useFirestore();
   const [activeTab, setActiveTab] = useState('booking');
 
-  // Firestore Data Subscriptions
-  const doctorsQuery = useMemoFirebase(() => collection(db, 'doctors'), [db]);
+  // Firestore Data Subscriptions - Guarded by user existence
+  const doctorsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'doctors');
+  }, [db, user]);
   const doctorsRes = useCollection(doctorsQuery);
   const doctors = doctorsRes.data || [];
 
-  const treatmentsQuery = useMemoFirebase(() => collection(db, 'treatments'), [db]);
+  const treatmentsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'treatments');
+  }, [db, user]);
   const treatmentsRes = useCollection(treatmentsQuery);
   const treatments = treatmentsRes.data || [];
 
-  const appointmentsQuery = useMemoFirebase(() => collection(db, 'appointments'), [db]);
+  const appointmentsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(db, 'appointments');
+  }, [db, user]);
   const appointmentsRes = useCollection(appointmentsQuery);
   const appointments = appointmentsRes.data || [];
 
