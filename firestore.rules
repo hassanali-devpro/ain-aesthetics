@@ -22,16 +22,17 @@ service cloud.firestore {
     }
 
     function isMainSuperAdmin() {
-      return isSignedIn() && request.auth.token.email == 'hassanali.devpro@gmail.com';
-    }
-
-    function isAdmin() {
-      return isSignedIn() && getRole() == 'admin';
+      return isSignedIn() && (
+        request.auth.token.email == 'hassanali.devpro@gmail.com'
+      );
     }
 
     function isSuperAdmin() {
       let role = getRole();
-      return isSignedIn() && (role == 'superadmin' || request.auth.token.email == 'hassanali.devpro@gmail.com');
+      return isSignedIn() && (
+        role == 'superadmin' || 
+        request.auth.token.email == 'hassanali.devpro@gmail.com'
+      );
     }
 
     function isAnyAdmin() {
@@ -50,23 +51,32 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      // Admins and Super Admins can see the staff directory. 
-      allow get, list: if isOwner(userId) || isAnyAdmin();
+      // Individual documents can be read by the owner or any admin.
+      allow get: if isOwner(userId) || isAnyAdmin();
       
-      // Only Main Super Admin can create new staff authorizations/profiles.
-      // Exception: Users can create their own doc during signup if it's the main email.
+      // The collection can only be listed by admins.
+      allow list: if isAnyAdmin();
+      
+      // Creation: 
+      // 1. Main super admin can create any profile.
+      // 2. A new user can create their own profile during first login.
       allow create: if isMainSuperAdmin() || (
-        isOwner(userId) && request.resource.data.email == 'hassanali.devpro@gmail.com'
+        isOwner(userId) && (
+          // Default role for new signups is admin unless they are the main dev
+          request.resource.data.role == 'admin' ||
+          request.auth.token.email == 'hassanali.devpro@gmail.com'
+        )
       );
       
-      // Users can update their own data EXCEPT for the role field.
-      // ONLY the Main Super Admin can change existing roles.
+      // Updating:
+      // 1. Main Super Admin can change anything (including roles).
+      // 2. Users can update their own profile but NOT their role.
       allow update: if isMainSuperAdmin() || (
         isOwner(userId) && 
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
       );
       
-      // Only Main Super Admin can delete staff profiles.
+      // Deletion: Only Main Super Admin can remove staff.
       allow delete: if isMainSuperAdmin();
     }
 

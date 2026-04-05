@@ -73,7 +73,10 @@ export function UserManagement() {
   );
 
   const handleRoleChange = (userId: string, newRole: Role) => {
-    if (!isMainSuperAdmin) return;
+    if (!isMainSuperAdmin) {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only the main Super Admin can change roles." });
+      return;
+    }
     updateDocumentNonBlocking(doc(db, 'users', userId), { role: newRole });
     toast({ title: "Role Updated", description: `User role changed to ${newRole}` });
   };
