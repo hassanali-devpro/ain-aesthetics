@@ -1,0 +1,183 @@
+"use client"
+
+import { useState } from 'react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Appointment } from '@/lib/types';
+import { Search, Filter, Edit, Trash2, CheckCircle, Printer } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
+export function AppointmentList({ 
+  appointments, 
+  onDelete, 
+  onMarkDone 
+}: { 
+  appointments: Appointment[], 
+  onDelete: (id: string) => void,
+  onMarkDone: (id: string) => void
+}) {
+  const [filter, setFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+
+  const filteredAppointments = appointments.filter(app => {
+    const searchStr = `${app.patientName} ${app.phone} ${app.doctorName} ${app.treatmentName} ${app.id}`.toLowerCase();
+    const matchesSearch = searchStr.includes(filter.toLowerCase());
+    const matchesDate = !dateFilter || app.dateTime.includes(dateFilter);
+    return matchesSearch && matchesDate;
+  });
+
+  const handlePrint = (app: Appointment) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Receipt - ${app.id}</title>
+          <style>
+            body { font-family: sans-serif; padding: 40px; }
+            .header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 20px; }
+            .details { margin-top: 30px; }
+            .row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+            .footer { margin-top: 50px; text-align: center; font-size: 12px; color: #777; }
+            .total { font-size: 20px; font-weight: bold; margin-top: 20px; border-top: 1px solid #eee; padding-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Ain-Aesthetics</h1>
+            <p>Medical Receipt</p>
+          </div>
+          <div class="details">
+            <div class="row"><span>Appointment ID:</span> <span>${app.id}</span></div>
+            <div class="row"><span>Patient Name:</span> <span>${app.patientName}</span></div>
+            <div class="row"><span>Doctor:</span> <span>${app.doctorName}</span></div>
+            <div class="row"><span>Treatment:</span> <span>${app.treatmentName}</span></div>
+            <div class="row"><span>Date & Time:</span> <span>${app.dateTime}</span></div>
+            <div class="total">
+              <div class="row"><span>Final Cost:</span> <span>PKR ${app.finalCost.toLocaleString()}</span></div>
+            </div>
+          </div>
+          <div class="footer">
+            <p>Thank you for choosing Ain-Aesthetics</p>
+          </div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="shadow-sm border-none rounded-xl">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+            <Filter className="w-5 h-5" /> Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                className="pl-10 rounded-xl" 
+                placeholder="Search by name, phone, doctor..." 
+                value={filter}
+                onChange={e => setFilter(e.target.value)}
+              />
+            </div>
+            <Input 
+              type="date" 
+              className="rounded-xl" 
+              value={dateFilter}
+              onChange={e => setDateFilter(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm border-none rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-secondary/50">
+              <TableRow>
+                <TableHead>ID</TableHead>
+                <TableHead>Patient</TableHead>
+                <TableHead>Doctor</TableHead>
+                <TableHead>Treatment</TableHead>
+                <TableHead>Date/Time</TableHead>
+                <TableHead>Cost</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredAppointments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                    No appointments found matching your filters.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredAppointments.map(app => (
+                  <TableRow key={app.id}>
+                    <TableCell className="font-mono text-xs font-bold">{app.id}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{app.patientName}</span>
+                        <span className="text-xs text-muted-foreground">{app.phone}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>{app.doctorName}</TableCell>
+                    <TableCell>{app.treatmentName}</TableCell>
+                    <TableCell className="text-xs">{app.dateTime}</TableCell>
+                    <TableCell className="font-bold">PKR {app.finalCost.toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Badge variant={app.status === 'Done' ? 'default' : 'secondary'} className={app.status === 'Done' ? 'bg-green-100 text-green-700 hover:bg-green-200' : ''}>
+                        {app.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button variant="ghost" size="icon" onClick={() => handlePrint(app)} title="Print Receipt">
+                        <Printer className="w-4 h-4 text-muted-foreground" />
+                      </Button>
+                      {app.status === 'Pending' && (
+                        <Button variant="ghost" size="icon" onClick={() => onMarkDone(app.id)} title="Mark as Done">
+                          <CheckCircle className="w-4 h-4 text-green-600" />
+                        </Button>
+                      )}
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" title="Delete">
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This will permanently delete the appointment for {app.patientName}.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => onDelete(app.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+    </div>
+  );
+}
