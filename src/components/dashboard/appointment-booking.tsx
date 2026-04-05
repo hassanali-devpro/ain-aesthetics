@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useCallback } from 'react';
@@ -155,7 +154,7 @@ export function AppointmentBooking({
                 <Input className="rounded-xl h-11" type="date" value={form.date} onChange={e => setForm(prev => ({...prev, date: e.target.value}))} required />
               </div>
               <div className="space-y-2">
-                <Label className="font-semibold">Appointment Time (24h)</Label>
+                <Label className="font-semibold">Appointment Time</Label>
                 <Select value={form.time} onValueChange={val => setForm(prev => ({...prev, time: val}))}>
                   <SelectTrigger className="rounded-xl h-11">
                     <SelectValue placeholder="Select Slot" />
