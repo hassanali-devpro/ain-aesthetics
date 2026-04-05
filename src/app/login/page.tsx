@@ -8,25 +8,32 @@ import { useAuth } from '@/hooks/use-auth';
 import { Heart, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
+export function LoginLoader() {
+  return (
+    <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4 animate-in fade-in duration-300">
+      <div className="relative">
+        <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full scale-150 animate-pulse" />
+        <Loader2 className="w-12 h-12 animate-spin text-primary relative z-10" />
+      </div>
+      <p className="text-muted-foreground font-bold tracking-tight animate-pulse">Accessing portal...</p>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
+    // Only redirect once hydration is complete and we have a verified user
     if (!isLoading && user) {
       router.push('/dashboard');
     }
   }, [user, isLoading, router]);
 
-  // If we are loading OR we already have a user (and are about to redirect), 
-  // show a loader instead of the login form to prevent flickering.
+  // Prevent flashing the login form if we're loading or already have a user
   if (isLoading || user) {
-    return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-muted-foreground font-medium animate-pulse">Accessing portal...</p>
-      </div>
-    );
+    return <LoginLoader />;
   }
 
   return (

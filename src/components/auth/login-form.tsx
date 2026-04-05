@@ -2,7 +2,6 @@
 "use client"
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,7 +16,6 @@ export function LoginForm() {
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const { login, register } = useAuth();
-  const router = useRouter();
 
   const getFriendlyErrorMessage = (error: any) => {
     const code = error.code || error.message || "";
@@ -48,19 +46,19 @@ export function LoginForm() {
         });
       } else {
         await login(email, password);
+        // We don't router.push here anymore. 
+        // LoginPage's useEffect will handle it once the user state is hydrated.
         toast({
-          title: "Logged in successfully",
-          description: `Welcome back to your workspace!`,
+          title: "Authenticating...",
+          description: "Verifying your clinical credentials.",
         });
       }
-      router.push('/dashboard');
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: isRegistering ? "Registration Failed" : "Access Denied",
         description: getFriendlyErrorMessage(error),
       });
-    } finally {
       setIsAuthLoading(false);
     }
   };

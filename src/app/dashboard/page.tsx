@@ -37,17 +37,24 @@ import {
   PieChart, 
   LogOut, 
   Heart, 
-  Loader2,
   ShieldCheck,
   UserCog
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { LoginLoader } from '@/app/login/page';
 
 export default function Dashboard() {
   const { user, logout, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
   const db = useFirestore();
   const [activeTab, setActiveTab] = useState('booking');
+
+  useEffect(() => {
+    // Only redirect if hydration is complete and we definitely don't have a user
+    if (!isAuthLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isAuthLoading, router]);
 
   // Firestore Data Subscriptions - Guarded by user existence
   const doctorsQuery = useMemoFirebase(() => {
@@ -71,17 +78,10 @@ export default function Dashboard() {
   const appointmentsRes = useCollection(appointmentsQuery);
   const appointments = appointmentsRes.data || [];
 
-  useEffect(() => {
-    if (!isAuthLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isAuthLoading, router]);
-
-  if (isAuthLoading || !user) return (
-    <div className="h-screen w-screen flex items-center justify-center">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
-    </div>
-  );
+  // Show a consistent loader while auth state is determined
+  if (isAuthLoading || !user) {
+    return <LoginLoader />;
+  }
 
   const handleDeleteAppointment = (id: string) => {
     deleteDocumentNonBlocking(doc(db, 'appointments', id));
@@ -97,7 +97,7 @@ export default function Dashboard() {
 
   const handleLogout = async () => {
     await logout();
-    router.push('/login');
+    // No need to router.push here, Dashboard's useEffect will catch the state change
   };
 
   return (
@@ -164,7 +164,7 @@ export default function Dashboard() {
                     >
                       <PieChart className="w-5 h-5 mr-3" />
                       <span className="font-semibold">Finance Hub</span>
-                    </SidebarMenuButton>
+                    </PieChart>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton 
