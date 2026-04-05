@@ -53,7 +53,7 @@ export default function StaffLandingPage() {
                     Internal Operations Portal
                   </div>
                   <h1 className="text-5xl lg:text-7xl font-extrabold tracking-tighter text-foreground leading-[1.1]">
-                    Hospital Management <br />
+                    Clinic Management <br />
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">Simplified.</span>
                   </h1>
                   <p className="max-w-[540px] text-muted-foreground text-lg md:text-xl font-medium leading-relaxed">
@@ -63,7 +63,7 @@ export default function StaffLandingPage() {
                 <div className="flex flex-col sm:flex-row gap-4">
                   <Button asChild size="lg" className="rounded-2xl px-8 h-16 text-lg font-bold gap-3 shadow-xl shadow-primary/25 hover:shadow-primary/40 transition-all hover:-translate-y-1">
                     <Link href="/login">
-                      Access Hospital Portal <ArrowRight className="w-5 h-5" />
+                      Access Clinic Portal <ArrowRight className="w-5 h-5" />
                     </Link>
                   </Button>
                 </div>
@@ -87,7 +87,7 @@ export default function StaffLandingPage() {
                 {heroImage && (
                   <div className="h-full w-full rounded-[2.5rem] overflow-hidden shadow-2xl border-8 border-white relative">
                     <Image
-                      alt="Modern Hospital"
+                      alt="Modern Clinic"
                       className="object-cover hover:scale-105 transition-transform duration-700"
                       fill
                       src={heroImage.imageUrl}
@@ -117,13 +117,13 @@ export default function StaffLandingPage() {
               {[
                 {
                   title: "Appointment Engine",
-                  desc: "Streamlined booking flow with integrated notification systems for hospital patients.",
+                  desc: "Streamlined booking flow with integrated notification systems for clinic patients.",
                   icon: ClipboardList,
                   color: "bg-blue-50 text-blue-600"
                 },
                 {
                   title: "Clinical AI Assistant",
-                  desc: "Leverage Gemini AI to analyze hospital medical histories and suggest diagnostic questions.",
+                  desc: "Leverage Gemini AI to analyze patient medical histories and suggest diagnostic questions.",
                   icon: Sparkles,
                   color: "bg-purple-50 text-purple-600"
                 },
@@ -140,7 +140,7 @@ export default function StaffLandingPage() {
                   color: "bg-amber-50 text-amber-600"
                 },
                 {
-                  title: "Hospital Staff Collaboration",
+                  title: "Clinic Staff Collaboration",
                   desc: "Centralized database for doctors, treatments, and patient record management.",
                   icon: Users,
                   color: "bg-indigo-50 text-indigo-600"
@@ -198,7 +198,7 @@ export default function StaffLandingPage() {
                     </div>
                     <div>
                       <h4 className="font-bold text-lg">Patient-Centric Care</h4>
-                      <p className="text-muted-foreground">Focus more on results and less on paperwork with our optimized hospital workflows.</p>
+                      <p className="text-muted-foreground">Focus more on results and less on paperwork with our optimized clinical workflows.</p>
                     </div>
                   </div>
                 </div>
@@ -209,7 +209,7 @@ export default function StaffLandingPage() {
                   <div className="rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white aspect-[4/3] relative">
                     <Image
                       src={clinicalImage.imageUrl}
-                      alt="Hospital Consultation"
+                      alt="Clinical Consultation"
                       fill
                       className="object-cover"
                       data-ai-hint="hospital doctor"
@@ -230,7 +230,7 @@ export default function StaffLandingPage() {
                      <Image 
                        src={lobbyImage.imageUrl} 
                        fill 
-                       alt="Hospital Lobby" 
+                       alt="Clinic Lobby" 
                        className="object-cover" 
                        data-ai-hint="hospital lobby"
                      />
@@ -240,7 +240,7 @@ export default function StaffLandingPage() {
                    <div className="space-y-4">
                       <h2 className="text-4xl font-extrabold tracking-tight text-foreground">Built for Performance</h2>
                       <p className="text-lg text-muted-foreground font-medium">
-                        Our hospital management portal is designed to reduce administrative overhead, allowing medical staff to focus on what matters most: patient outcomes.
+                        Our clinic management portal is designed to reduce administrative overhead, allowing medical staff to focus on what matters most: patient outcomes.
                       </p>
                    </div>
                    <div className="space-y-4">
@@ -250,7 +250,7 @@ export default function StaffLandingPage() {
                          </div>
                          <div>
                             <h4 className="font-bold">Enterprise Security</h4>
-                            <p className="text-sm text-muted-foreground">End-to-end encryption for all sensitive hospital records.</p>
+                            <p className="text-sm text-muted-foreground">End-to-end encryption for all sensitive clinic records.</p>
                          </div>
                       </div>
                       <div className="flex gap-4 p-4 rounded-2xl bg-white border border-border shadow-sm">
@@ -280,7 +280,7 @@ export default function StaffLandingPage() {
               <span className="font-bold text-foreground">Ain Aesthetics System</span>
             </div>
             <p className="text-sm text-muted-foreground font-medium text-center">
-              © {new Date().getFullYear()} Hospital Operations Portal. Authorized access only.
+              © {new Date().getFullYear()} Clinic Operations Portal. Authorized access only.
             </p>
             <div className="flex gap-8 items-center">
               <Link className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="/login">Staff Login</Link>
