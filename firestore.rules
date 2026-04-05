@@ -8,7 +8,7 @@ service cloud.firestore {
      * Core Philosophy:
      * This ruleset implements a Role-Based Access Control (RBAC) model driven by a centralized 
      * /users/{userId} collection. Authorization is partitioned by user roles: 'admin' for operational 
-     * management and 'superadmin' for high-level oversight and financial reporting.
+     * management and 'superadmin' for high-level oversight and full administrative control.
      * 
      * Data Structure:
      * - /users/{userId}: System user profiles containing role assignments.
@@ -21,15 +21,10 @@ service cloud.firestore {
      *    from the user's document via get() calls.
      * 2. Public-Auth Read: Master data (Doctors and Treatments) is visible to all signed-in users 
      *    to populate application UI elements like dropdowns.
-     * 3. Operational Integrity: The 'admin' role is the primary actor for data creation and 
-     *    modifications across doctors, treatments, and appointments.
-     * 4. Reporting Access: The 'superadmin' role is restricted to read-only access on appointments, 
-     *    enabling financial analysis without allowing modification of operational records.
-     * 
-     * Denormalization for Authorization:
-     * The Appointment entity denormalizes 'doctorName', 'treatmentName', and 'treatmentCost'. 
-     * This ensures that historical records remain accurate regardless of future changes to the 
-     * master data and allows rules to operate on self-contained documents.
+     * 3. Operational Integrity: The 'admin' and 'superadmin' roles are the primary actors for data 
+     *    creation and modifications across doctors, treatments, and appointments.
+     * 4. Reporting Access: The 'superadmin' role has full access to appointments, enabling both 
+     *    financial analysis and operational management.
      */
 
     // --- Helper Functions ---
@@ -54,6 +49,11 @@ service cloud.firestore {
       return isSignedIn() && getRole() == 'superadmin';
     }
 
+    /** Checks if the user has any administrative privileges. */
+    function isAnyAdmin() {
+      return isAdmin() || isSuperAdmin();
+    }
+
     /** Checks if the authenticated user matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
@@ -68,59 +68,43 @@ service cloud.firestore {
 
     /**
      * @description Rules for the User collection. Allows users to manage their own profiles and admins to view them.
-     * @path /users/{userId}
-     * @allow (create) Signed-in user 'abc' creating /users/abc.
-     * @deny (create) Signed-in user 'abc' creating /users/xyz.
-     * @principle Enforces path-to-UID consistency and self-ownership.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isOwner(userId) || isAdmin();
+      allow get: if isOwner(userId) || isAnyAdmin();
+      allow list: if isOwner(userId) || isAnyAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if false; // Users cannot delete their own profiles via the client.
+      allow delete: if false;
     }
 
     /**
-     * @description Rules for the Doctor collection. Publicly readable for all users; writable by admins.
-     * @path /doctors/{doctorId}
-     * @allow (get) Any authenticated user viewing a doctor's profile.
-     * @deny (update) A non-admin user attempting to change a doctor's name.
-     * @principle Public read access for authenticated users with admin-only management.
+     * @description Rules for the Doctor collection. Publicly readable for all users; writable by admins and superadmins.
      */
     match /doctors/{doctorId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin() && request.resource.data.id == doctorId;
-      allow update: if isAdmin() && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAdmin() && resource != null;
+      allow create: if isAnyAdmin() && request.resource.data.id == doctorId;
+      allow update: if isAnyAdmin() && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAnyAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for the Treatment collection. Publicly readable for all users; writable by admins.
-     * @path /treatments/{treatmentId}
-     * @allow (list) An authenticated user fetching the list of treatments for a dropdown.
-     * @deny (delete) A 'superadmin' user attempting to delete a treatment.
-     * @principle Restricts master data modification to administrative accounts.
+     * @description Rules for the Treatment collection. Publicly readable for all users; writable by admins and superadmins.
      */
     match /treatments/{treatmentId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin() && request.resource.data.id == treatmentId;
-      allow update: if isAdmin() && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAdmin() && resource != null;
+      allow create: if isAnyAdmin() && request.resource.data.id == treatmentId;
+      allow update: if isAnyAdmin() && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAnyAdmin() && resource != null;
     }
 
     /**
-     * @description Rules for the Appointment collection. Admins have full access; Super Admins have read access.
-     * @path /appointments/{appointmentId}
-     * @allow (list) A 'superadmin' fetching appointments for a financial report.
-     * @deny (create) A 'superadmin' attempting to book a new appointment.
-     * @principle Implements DBAC (Database Access Control) to separate operational vs reporting roles.
+     * @description Rules for the Appointment collection. Admins and Super Admins have full access.
      */
     match /appointments/{appointmentId} {
-      allow get, list: if isAdmin() || isSuperAdmin();
-      allow create: if isAdmin() && request.resource.data.id == appointmentId;
-      allow update: if isAdmin() && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAdmin() && resource != null;
+      allow get, list: if isAnyAdmin();
+      allow create: if isAnyAdmin() && request.resource.data.id == appointmentId;
+      allow update: if isAnyAdmin() && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAnyAdmin() && resource != null;
     }
   }
 }
